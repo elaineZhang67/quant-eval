@@ -1,0 +1,257 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=0.92in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,microtype}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{fancyhdr,hyperref}
+\hypersetup{colorlinks=true,linkcolor=MidnightBlue,urlcolor=MidnightBlue}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small 11-801: Quantitative Evaluation}
+\fancyhead[R]{\small Homework 2}
+\fancyfoot[C]{\thepage}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\resultdir}{results}
+\newcommand{\pending}[1]{%
+  \begin{center}\fbox{\parbox{0.91\linewidth}{\color{BrickRed}%
+  \textbf{Pending experiment.} #1}}\end{center}}
+\newcommand{\parttitle}[1]{\par\medskip\textbf{#1}\par}
+
+\title{\vspace{-1.5em}Homework 2: Project}
+\author{Elaine Zhang \quad \texttt{elainez}}
+\date{September 2026}
+
+\begin{document}
+\maketitle\vspace{-2em}
+
+\section{Project}
+
+\textbf{Project setup.}
+Following my Homework 1 proposal, I evaluate whether an LLM judge can identify
+complete tool-agent SFT examples that should be rejected.  A context is a
+complete example
+\[
+ x_i=(q_i,c_i,p_i,\mathcal F_i,\tau_i,r_i),
+\]
+containing the user request, business context, policy, available tools, agent
+trajectory, and final response.  The judge returns an overall badness score
+$s_{ij}\in[0,1]$ for context $i$ under judge system $j$, along with five
+diagnostic scores for task, context, trajectory, answer, and policy quality.
+Larger scores mean that the example is less suitable for SFT.
+
+I use the official historical trajectories from the \texttt{retail} and
+\texttt{airline} domains of \(\tau\)-bench.  The four sources are the two
+domains crossed with GPT-4o and Claude 3.5 Sonnet.  From each source I sample
+5 trajectories with reward 1 and 5 with reward 0 using random seed 42, for
+40 contexts total.  I treat reward-1 trajectories as clean
+($b_i^*=0$) and reward-0 trajectories as bad ($b_i^*=1$).  Rewards and
+expected actions are stored separately from the inputs shown to a judge.
+This homework subset uses naturally occurring successes and failures; the
+controlled corruptions proposed in Homework 1 are left for the full project.
+
+I compare the four judge configurations proposed in Homework 1: a
+deterministic validator (S0), a holistic LLM judge (S1), a dimension-based
+LLM judge (S2), and an evidence-grounded hybrid judge (S3).  The LLM in
+S1--S3 is the same local Qwen3-4B model with temperature 0 and a
+16,384-token context window, so differences arise from the judging procedure.
+The archived trajectories do not embed full tool schemas; the LLM judges see
+the policy, request, observed tool names, complete calls and observations, and
+final answer.  I therefore treat these results as a preliminary evaluation of
+the Homework 1 construct.
+
+The primary project metric, bad-data recall at 95\% clean-data retention, is an aggregate
+operating-point metric:
+\[
+ \operatorname{BDR}(t)=
+ \frac{\sum_i\1[b_i^*=1\land s_{ij}\ge t]}
+      {\sum_i\1[b_i^*=1]},\qquad
+ \operatorname{CR}(t)=
+ \frac{\sum_i\1[b_i^*=0\land s_{ij}<t]}
+      {\sum_i\1[b_i^*=0]},
+\]
+\[
+ \operatorname{BDR@95CR}_j=
+ \max_{t:\operatorname{CR}(t)\ge0.95}\operatorname{BDR}(t).
+\]
+Because BDR@95CR has no per-context value, the per-context metric analyzed in
+Parts 1--4 is the underlying overall badness score $s_{ij}$.  I also report
+BDR@95CR after selecting the threshold on this homework subset.
+
+\parttitle{1. Boundedness}
+
+\textbf{(a) Theoretical bounds.}
+By construction,
+\[
+ \boxed{0\le s_{ij}\le1.}
+\]
+For judge system $j$, the mean over $N$ contexts is
+\[
+ \bar s_j=\frac1N\sum_{i=1}^N s_{ij},
+ \qquad \boxed{0\le\bar s_j\le1}.
+\]
+Both bounds are attainable: all contexts can receive score 0 or all can
+receive score 1.  The derived BDR@95CR also lies in $[0,1]$, although it is
+defined only over a collection of labeled contexts.
+
+\textbf{(b) Observed endpoint counts.}
+For each system, I count the contexts attaining the bounds separately:
+\[
+ L_j=\sum_i\1[s_{ij}=0],\qquad
+ U_j=\sum_i\1[s_{ij}=1].
+\]
+\IfFileExists{\resultdir/boundedness_table.tex}{%
+  \begin{center}\input{\resultdir/boundedness_table.tex}\end{center}
+}{%
+  \pending{Run the four judges, fill \texttt{hw2/data/judge\_scores.csv},
+  and run \texttt{analyze\_hw2\_project.py}.  The endpoint-count table will
+  be inserted here automatically.}
+}
+
+The observed lower-bound counts are 29 for S0, 38 for S1, 40 for S2, and 37
+for S3.  No system assigns the upper-bound score 1 to any context.  Thus S2 is
+completely degenerate on this sample, while the other systems use nonzero
+scores only rarely.
+
+\parttitle{2. Score distributions}
+
+\textbf{(a) Metric values over all contexts and decisions.}
+I pool the $NJ$ observed scores $\{s_{ij}\}$ and use ten equal-width bins on
+$[0,1]$.  Thus each judge output counts as one decision.
+
+\IfFileExists{\resultdir/score_histogram.pdf}{%
+  \begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.72\linewidth]{\resultdir/score_histogram.pdf}
+    \caption{Distribution of overall badness scores over all contexts and
+    judge-system decisions.}
+  \end{figure}
+}{%
+  \pending{The score histogram will be generated after judge scores are filled.}
+}
+
+\textbf{(b) Mean metric value for each context.}
+For each context, I first average across its $J=4$ judge decisions,
+\[
+ \bar s_i=\frac1J\sum_{j=1}^{J}s_{ij},
+\]
+and then plot the $N=40$ context means using the same bins.
+
+\IfFileExists{\resultdir/context_mean_histogram.pdf}{%
+  \begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.72\linewidth]{\resultdir/context_mean_histogram.pdf}
+    \caption{Distribution of mean badness across judge systems for each
+    context.}
+  \end{figure}
+}{%
+  \pending{The context-mean histogram will be generated after judge scores
+  are filled.}
+}
+
+Of the 160 context--system scores, 144 (90\%) are exactly zero, eight fall in
+$(0.2,0.3]$, two in $(0.4,0.5]$, one in $(0.7,0.8]$, and five in
+$(0.9,1]$.  Across contexts, the mean badness has median 0, mean 0.053, and
+maximum 0.475; 33 of 40 context means are at most 0.1.  Both histograms
+therefore show a strong floor effect.
+
+\parttitle{3. Convergent validity}
+
+The dataset contains six related metrics: overall, task, context, trajectory,
+answer, and policy badness.  For every unordered pair of metrics $(a,b)$ and
+each context $i$, I correlate the two length-$J$ vectors across judge systems:
+\[
+ \mathbf s_i^{(a)}=(s_{i1}^{(a)},\ldots,s_{iJ}^{(a)}),\qquad
+ \mathbf s_i^{(b)}=(s_{i1}^{(b)},\ldots,s_{iJ}^{(b)}).
+\]
+I compute Pearson's $r$, Spearman's $\rho$, and Kendall's tie-adjusted
+$\tau_b$ separately for each context, then average each coefficient over the
+contexts where it is defined:
+\[
+ \bar q(a,b)=\frac{1}{|I_q(a,b)|}
+ \sum_{i\in I_q(a,b)}q_i(a,b),
+ \qquad q\in\{r,\rho,\tau_b\}.
+\]
+A coefficient is undefined when a context has fewer than three complete
+judge outputs or either metric vector is constant.  I exclude such contexts
+rather than replacing their coefficients with zero, and report the valid
+context count for every pair.
+
+\IfFileExists{\resultdir/correlation_table.tex}{%
+  \begin{center}\small\input{\resultdir/correlation_table.tex}\end{center}
+}{%
+  \pending{The pairwise correlation table will be inserted after the judge
+  scores are available.}
+}
+
+The defined correlations are very high, but most pairs have only four valid
+contexts; overall versus trajectory has 14.  The remaining contexts are
+excluded because at least one four-system vector is constant.  These
+conditional correlations mainly reflect the few nonzero outputs and do not
+provide strong evidence of convergence over the full sample.
+
+\parttitle{4. Ties}
+
+\textbf{(a) Theoretical probability.}
+The full judge decision includes real-valued scores and free-text evidence,
+so there is no uniform distribution over the literal decision space.  For
+the metric-relevant idealization $S\sim\operatorname{Uniform}[0,1]$, two
+independent decisions have
+\[
+ \boxed{\Pr(S_1=S_2)=0.}
+\]
+If the implementation instead rounds scores to $K$ equally likely levels,
+then
+\[
+ \boxed{\Pr(S_1=S_2)=\sum_{k=1}^{K}(1/K)^2=1/K.}
+\]
+More generally, for discrete score probabilities $p_1,\ldots,p_K$, the tie
+probability is $\sum_k p_k^2$.  Therefore the score precision and its
+distribution must be stated for a numerical theoretical tie probability.
+
+\textbf{(b) Empirical probability across different systems.}
+For every context, I compare all unordered pairs of different judge systems
+and average their tie indicators:
+\[
+ \widehat P_{\mathrm{tie}}=
+ \frac1N\sum_{i=1}^{N}\frac{2}{J_i(J_i-1)}
+ \sum_{j<k}\1[\operatorname{round}(s_{ij},6)
+                 =\operatorname{round}(s_{ik},6)].
+\]
+This gives every context equal weight and excludes comparisons of a system
+with itself.
+
+\IfFileExists{\resultdir/empirical_tie.tex}{%
+  \input{\resultdir/empirical_tie.tex}
+}{%
+  \pending{The empirical tie probability will be inserted after the judge
+  scores are available.}
+}
+
+The empirical value is 0.8125.  This is consistent with the score
+distribution's large point mass at zero and shows that the implemented judge
+scores behave more like a heavily quantized metric than a continuous uniform
+score.
+
+\clearpage
+\parttitle{Primary project metric}
+The following table reports each judge's threshold, BDR@95CR, achieved clean
+retention, and supporting classification/calibration statistics.
+
+\IfFileExists{\resultdir/system_metrics_table.tex}{%
+  \begin{center}\resizebox{\linewidth}{!}{%
+  \input{\resultdir/system_metrics_table.tex}}\end{center}
+}{%
+  \pending{The BDR@95CR results will be inserted after the judge scores are
+  available.}
+}
+
+S0 obtains the highest BDR@95CR, 0.15, while retaining all clean examples.
+S1 reaches 0.05 at exactly 0.95 clean retention.  S2 and S3 detect no bad
+examples at an operating point satisfying the retention constraint.  The low
+recall, strong floor effect, and high tie rate indicate that this small local
+judge is too conservative for the proposed filtering use case; a stronger
+judge and complete domain tool schemas should be evaluated in the full
+project.
+
+\end{document}

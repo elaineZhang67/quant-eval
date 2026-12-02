@@ -1,0 +1,48 @@
+RUN STATUS — 2026-12-02
+Dataset: 516 trajectories, 129 tasks; airline 128, retail 388.
+S0: 516/516 complete (unchanged structural heuristic).
+Constant 0.5: 516/516 complete; development-prevalence baseline is identical.
+S1 holistic: 0/516; requests prepared.
+S2 dimensions: 0/516; requests prepared.
+S3 structural: 0/516; requests prepared.
+S4 goal-outcome: 0/516; requests prepared.
+S5 structural + goal-outcome: 0/516; requests prepared.
+Blocker: no script-accessible GPT API credential; user has chat/Codex subscription only.
+No API calls, local model inference, or cloud GPU jobs are running.
+
+Prepared requests use the candidate gpt-5.4-mini-2026-03-17 model, low reasoning.
+This model has not been tested against the account. API latency is unmeasured.
+Before test inference: verify model access and run the 50-request development pilot.
+Requests are label-blind; source IDs are routing metadata outside model payloads.
+Do not use test outcomes to tune prompts.
+
+Scripts:
+  python3 project/run_failure_judges.py prepare --split development --examples 10
+  python3 project/run_failure_judges.py run --split development --examples 10 --max-calls 50
+The run command requires OPENAI_API_KEY and makes paid API calls. It is serial
+and resumable; parallel execution and Batch submission have NOT been started.
+Batch-format request shards are in runs/test_gpt54mini/ (six files, 2580 requests).
+Changing model/prompt/configuration requires a new --run-dir and fresh requests.
+After collecting all predictions, pass their scores.csv files together to:
+  python3 project/analyze_failure_judges.py --scores <score-files>
+Current baseline results are in results_failure_516/.
+
+Implemented metrics: Brier, threshold-group AP, threshold confusion/precision/
+recall/FNR/FPR, review-budget P/R at 5/10/20%, retention failure at 25/50/75%,
+confidence errors, calibration bins, PR/risk-coverage curve coordinates,
+score distributions and ties, source/domain subgroups, equal-domain Brier,
+task-cluster intervals, paired Brier tests with Bonferroni, correlations,
+and Brier/AP/cost Pareto comparisons when all required values are available.
+Human agreement/evidence validity require independent human labels.
+Formatting invariance requires optional additional development LLM calls.
+Full pairwise LLM tests/Pareto comparisons await LLM scores.
+CSV curve coordinates exist; publication plots are not yet rendered.
+Cost fields currently cover saved successful calls; retries require raw usage
+accounting before reporting a total bill. API estimates are not invoices.
+
+LATEST: User selected official Qwen3.8-27B for later AWS execution.
+See aws/README.txt, aws/download_qwen38.py, aws/serve_qwen38.sh,
+and run_chat_judges.py. These are prepared, not GPU-tested.
+The supplied API channel returned HTTP 401 during model discovery.
+Original BF16 weights cannot fit on the current local disk; no model download
+or AWS instance started. DeepSeek remains pending exact model/access.

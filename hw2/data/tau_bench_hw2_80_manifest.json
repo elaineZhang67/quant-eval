@@ -1,0 +1,14 @@
+{
+  "seed": 42,
+  "per_label_per_source": 10,
+  "number_of_contexts": 80,
+  "number_clean": 40,
+  "number_bad": 40,
+  "sources": [
+    "gpt-4o-airline.json",
+    "gpt-4o-retail.json",
+    "sonnet-35-new-airline.json",
+    "sonnet-35-new-retail.json"
+  ],
+  "note": "Judge-facing JSONL omits tau-bench rewards and expected actions. The historical files contain the policy and observed trajectory but do not embed complete tool schemas; load schemas from the tau-bench package when constructing judge prompts."
+}

@@ -1,0 +1,18 @@
+\begin{tikzpicture}\begin{axis}[width=.46\textwidth,height=.26\textheight,ymin=-.05,ymax=1.08,boxplot/draw direction=y,xtick={1,2,3,4},xticklabels={S0,S1,S2,S3},title={Answer},title style={font=\small},tick label style={font=\scriptsize},ylabel={Value},label style={font=\small},grid=major,grid style={gray!15}]
+\addplot+[boxplot prepared={draw position=1,lower whisker=0,lower quartile=0,median=0,upper quartile=0,upper whisker=0},mark=*,mark size=1.5pt] coordinates {};
+\addplot+[boxplot prepared={draw position=2,lower whisker=0,lower quartile=0,median=0,upper quartile=0.05,upper whisker=0.05},mark=*,mark size=1.5pt] coordinates {(0,0.25) (0,0.6) (0,0.8) (0,0.85) (0,0.95)};
+\addplot+[boxplot prepared={draw position=3,lower whisker=0,lower quartile=0,median=0,upper quartile=0.05,upper whisker=0.05},mark=*,mark size=1.5pt] coordinates {(0,0.25) (0,0.85) (0,0.95) (0,1)};
+\addplot+[boxplot prepared={draw position=4,lower whisker=0,lower quartile=0,median=0,upper quartile=0.0625,upper whisker=0.1},mark=*,mark size=1.5pt] coordinates {(0,0.25) (0,0.85) (0,0.95) (0,1)};
+\end{axis}\end{tikzpicture}
+\begin{tikzpicture}\begin{axis}[width=.46\textwidth,height=.26\textheight,ymin=-.05,ymax=1.08,boxplot/draw direction=y,xtick={1,2,3,4},xticklabels={S0,S1,S2,S3},title={Policy},title style={font=\small},tick label style={font=\scriptsize},ylabel={Value},label style={font=\small},grid=major,grid style={gray!15}]
+\addplot+[boxplot prepared={draw position=1,lower whisker=0,lower quartile=0,median=0,upper quartile=0,upper whisker=0},mark=*,mark size=1.5pt] coordinates {};
+\addplot+[boxplot prepared={draw position=2,lower whisker=0,lower quartile=0,median=0,upper quartile=0.05,upper whisker=0.1},mark=*,mark size=1.5pt] coordinates {(0,0.15) (0,0.85) (0,0.95)};
+\addplot+[boxplot prepared={draw position=3,lower whisker=0,lower quartile=0,median=0,upper quartile=0.05,upper whisker=0.05},mark=*,mark size=1.5pt] coordinates {(0,0.15) (0,0.65) (0,0.85) (0,0.95)};
+\addplot+[boxplot prepared={draw position=4,lower whisker=0,lower quartile=0,median=0,upper quartile=0.05,upper whisker=0.1},mark=*,mark size=1.5pt] coordinates {(0,0.8) (0,0.85) (0,0.95)};
+\end{axis}\end{tikzpicture}\par\medskip
+\begin{tikzpicture}\begin{axis}[width=.46\textwidth,height=.26\textheight,ymin=-.05,ymax=1.08,boxplot/draw direction=y,xtick={1,2,3,4},xticklabels={S0,S3,S1,S2},title={Brier loss},title style={font=\small},tick label style={font=\scriptsize},ylabel={Value},label style={font=\small},grid=major,grid style={gray!15}]
+\addplot+[boxplot prepared={draw position=1,lower whisker=0,lower quartile=0,median=0.0625,upper quartile=1,upper whisker=1},mark=*,mark size=1.5pt] coordinates {};
+\addplot+[boxplot prepared={draw position=2,lower whisker=0,lower quartile=0,median=0.4925,upper quartile=1,upper whisker=1},mark=*,mark size=1.5pt] coordinates {};
+\addplot+[boxplot prepared={draw position=3,lower whisker=0,lower quartile=0.001875,median=0.9025,upper quartile=1,upper whisker=1},mark=*,mark size=1.5pt] coordinates {};
+\addplot+[boxplot prepared={draw position=4,lower whisker=0,lower quartile=0,median=0.9025,upper quartile=1,upper whisker=1},mark=*,mark size=1.5pt] coordinates {};
+\end{axis}\end{tikzpicture}

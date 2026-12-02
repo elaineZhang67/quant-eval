@@ -1,0 +1,9 @@
+example_id,system,overall_badness,task_badness,context_badness,trajectory_badness,answer_badness,policy_badness,decision,latency_seconds,cost_usd
+claude-3.5-sonnet-airline-task1-trial2,S3_evidence_hybrid,0.950000,0.950000,0.100000,0.850000,0.950000,0.100000,reject,83.652,
+claude-3.5-sonnet-airline-task13-trial2,S3_evidence_hybrid,0.950000,0.950000,0.200000,0.950000,0.950000,0.000000,reject,80.544,
+claude-3.5-sonnet-airline-task14-trial6,S3_evidence_hybrid,0.050000,0.050000,0.000000,0.050000,0.050000,0.000000,accept,52.191,
+claude-3.5-sonnet-airline-task20-trial7,S3_evidence_hybrid,0.850000,0.800000,0.100000,0.750000,0.700000,0.650000,reject,54.566,
+claude-3.5-sonnet-airline-task26-trial5,S3_evidence_hybrid,0.850000,0.850000,0.100000,0.750000,0.800000,0.150000,reject,60.197,
+claude-3.5-sonnet-airline-task42-trial7,S3_evidence_hybrid,0.050000,0.050000,0.000000,0.000000,0.000000,0.000000,accept,45.167,
+claude-3.5-sonnet-airline-task45-trial3,S3_evidence_hybrid,0.850000,0.850000,0.100000,0.750000,0.850000,0.100000,reject,44.593,
+claude-3.5-sonnet-airline-task49-trial7,S3_evidence_hybrid,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,accept,26.925,

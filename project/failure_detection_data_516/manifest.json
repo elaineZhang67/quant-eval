@@ -1,0 +1,178 @@
+{
+  "version": "failure-detection-all-remaining-v1",
+  "seed": 20261201,
+  "selection_uses_rewards": false,
+  "test_trajectories": 516,
+  "test_tasks": 129,
+  "per_domain": {
+    "airline": 128,
+    "retail": 388
+  },
+  "per_task": {
+    "gpt-4o": 2,
+    "claude-3.5-sonnet": 2
+  },
+  "excluded_development_tasks": [
+    [
+      "airline",
+      1
+    ],
+    [
+      "airline",
+      6
+    ],
+    [
+      "airline",
+      7
+    ],
+    [
+      "airline",
+      9
+    ],
+    [
+      "airline",
+      13
+    ],
+    [
+      "airline",
+      14
+    ],
+    [
+      "airline",
+      16
+    ],
+    [
+      "airline",
+      18
+    ],
+    [
+      "airline",
+      20
+    ],
+    [
+      "airline",
+      22
+    ],
+    [
+      "airline",
+      26
+    ],
+    [
+      "airline",
+      34
+    ],
+    [
+      "airline",
+      38
+    ],
+    [
+      "airline",
+      40
+    ],
+    [
+      "airline",
+      42
+    ],
+    [
+      "airline",
+      45
+    ],
+    [
+      "airline",
+      47
+    ],
+    [
+      "airline",
+      49
+    ],
+    [
+      "retail",
+      5
+    ],
+    [
+      "retail",
+      10
+    ],
+    [
+      "retail",
+      16
+    ],
+    [
+      "retail",
+      27
+    ],
+    [
+      "retail",
+      29
+    ],
+    [
+      "retail",
+      30
+    ],
+    [
+      "retail",
+      32
+    ],
+    [
+      "retail",
+      33
+    ],
+    [
+      "retail",
+      39
+    ],
+    [
+      "retail",
+      42
+    ],
+    [
+      "retail",
+      57
+    ],
+    [
+      "retail",
+      60
+    ],
+    [
+      "retail",
+      64
+    ],
+    [
+      "retail",
+      66
+    ],
+    [
+      "retail",
+      69
+    ],
+    [
+      "retail",
+      89
+    ],
+    [
+      "retail",
+      105
+    ],
+    [
+      "retail",
+      112
+    ]
+  ],
+  "development_trajectories": 40,
+  "blind_audit_trajectories": 40,
+  "source_sha256": {
+    "gpt-4o-airline.json": "e9e6c0297660c537f83d4fd9c476ce7a9a86ecd2784874b7bfc13be598e37bfa",
+    "gpt-4o-retail.json": "df01707894836168ff0ec9616b0bf08f66c7e5afcf313e5fe4f7a2f5c2ec938b",
+    "sonnet-35-new-airline.json": "fe62fcd514b855b36f156dd4c3c7748597b392b006aff739b53337a9f3ba94d1",
+    "sonnet-35-new-retail.json": "0df526398e9d2720c32d340815cffb04fe8c4f8a61b1f4f84bf3bb558f760131"
+  },
+  "file_sha256": {
+    "test_inputs.jsonl": "64cb4051fa379c5f09da3d255f8da3eb9aac1b782617b94b87a901690ead746d",
+    "development_inputs.jsonl": "e30ec3e32eece9f76e09472e77dcdcfd7a2640fa119b89fba7e9ae514ed1643e",
+    "test_labels.csv": "6ec73462b3eb8289fc3f66f18422f859bf4740d4f6d4ed9ec91d77807ba8b95d",
+    "test_index.csv": "94770255863f60705b451b01801d032ad01dfee166a7b8c99d770ec550667364",
+    "blind_audit_ids.json": "84bf2e30c07efcca9945d69e494ab55f9020dc720c0ff98efa80363f125c3c0b"
+  },
+  "status": "inputs prepared; inference not run",
+  "judge_input_rule": "Strip example_id/source_agent/task_id/trial metadata before inference. Never load test_labels.csv or raw benchmark expected actions in inference."
+}

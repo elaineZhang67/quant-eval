@@ -1,0 +1,27 @@
+{
+  "date": "2026-09-24",
+  "dataset": "tau-bench historical trajectories",
+  "domains": ["airline", "retail"],
+  "source_agents": ["gpt-4o", "claude-3.5-sonnet"],
+  "contexts": 40,
+  "clean_contexts": 20,
+  "bad_contexts": 20,
+  "sampling_seed": 42,
+  "judge_systems": {
+    "S0": "local deterministic structural validator",
+    "S1": "holistic LLM judge",
+    "S2": "dimension-based LLM judge",
+    "S3": "evidence-grounded hybrid LLM judge"
+  },
+  "llm_provider": "Ollama",
+  "llm_model": "qwen3:4b",
+  "temperature": 0,
+  "context_window_tokens": 16384,
+  "complete_decisions": 160,
+  "failed_judgments": 0,
+  "full_tool_schemas_supplied": false,
+  "label_leakage_controls": [
+    "judge runner never loads the gold-label CSV",
+    "reward and expected actions are absent from judge-facing JSONL"
+  ]
+}

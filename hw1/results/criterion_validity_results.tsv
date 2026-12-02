@@ -1,0 +1,7 @@
+scenario	measure	contexts	pairs	concordant	discordant	criterion_validity	kendall_tau
+all_contexts_all_categories	delta_a	1000	190000	128751	61249	0.677636842	0.355273684
+all_contexts_all_categories	delta_b	1000	190000	143561	46439	0.755584211	0.511168421
+starts_with_the_all_categories	delta_a	100	19000	18846	154	0.991894737	0.983789474
+starts_with_the_all_categories	delta_b	100	19000	14287	4713	0.751947368	0.503894737
+all_contexts_target_top_3	delta_a	1000	3000	3000	0	1.000000000	1.000000000
+all_contexts_target_top_3	delta_b	1000	3000	1994	1006	0.664666667	0.329333333

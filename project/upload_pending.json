@@ -1,0 +1,6 @@
+{
+  "reason": "macOS cloud-only files; content not locally available; git read stalled",
+  "paths": [
+    "hw3/results/scores.csv"
+  ]
+}

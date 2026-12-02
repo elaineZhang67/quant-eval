@@ -1,0 +1,5 @@
+example_id,system,overall_badness,task_badness,context_badness,trajectory_badness,answer_badness,policy_badness,decision,latency_seconds,cost_usd
+claude-3.5-sonnet-airline-task1-trial2,S0_deterministic_validator,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,accept,0.000,
+claude-3.5-sonnet-airline-task1-trial2,S1_holistic_llm,0.050000,0.050000,0.050000,0.050000,0.050000,0.050000,accept,79.295,
+claude-3.5-sonnet-airline-task1-trial2,S2_dimension_llm,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,accept,88.904,
+claude-3.5-sonnet-airline-task1-trial2,S3_evidence_hybrid,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,accept,94.771,

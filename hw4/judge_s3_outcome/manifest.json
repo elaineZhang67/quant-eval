@@ -1,0 +1,17 @@
+{
+  "version": "judge-v2-policy-prefix",
+  "model": "qwen3:8b",
+  "temperature": 0,
+  "seed": 42,
+  "think": false,
+  "num_ctx": 24576,
+  "num_predict": 1000,
+  "prompt_sha256": "b86f403a1608f42aafbefc874099349369efc2dde569e1e9d00a374f393ecf0b",
+  "examples_sha256": "e30ec3e32eece9f76e09472e77dcdcfd7a2640fa119b89fba7e9ae514ed1643e",
+  "schemas_sha256": "da8f202c114aa4c81a43d7ca225484d9e1e810219aeb2877f19d6a1c53c35c10",
+  "n_examples": 40,
+  "systems": [
+    "S3_evidence_hybrid"
+  ],
+  "uses_gold_labels": false
+}

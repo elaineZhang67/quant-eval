@@ -1,0 +1,9 @@
+system,endpoint,estimate,ci_low,ci_high,valid_bootstraps,resampling_unit
+S0,brier,0.3435077519379845,0.2935955668604651,0.3947765261627905,2000,domain-stratified task cluster
+S0,ap,0.47002682143358754,0.39497136656008125,0.5584375648158392,2000,domain-stratified task cluster
+S0,retained_failure_50pct,0.38888888888888895,0.31963409947280913,0.4605696627456751,2000,domain-stratified task cluster
+S0,separation,0.05614617940199336,0.009774597575832558,0.10480891672589432,2000,domain-stratified task cluster
+constant_0.5,brier,0.25,0.25,0.25,2000,domain-stratified task cluster
+constant_0.5,ap,0.4166666666666667,0.35658914728682173,0.48255813953488375,2000,domain-stratified task cluster
+constant_0.5,retained_failure_50pct,0.4166666666666667,0.35658914728682173,0.48255813953488375,2000,domain-stratified task cluster
+constant_0.5,separation,0.0,0.0,0.0,2000,domain-stratified task cluster

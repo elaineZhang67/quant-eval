@@ -1,0 +1,19 @@
+{
+  "bootstrap_repetitions": 2000,
+  "permutation_repetitions": 10000,
+  "task_clusters": 129,
+  "ties": "exact stored probabilities; fractional random tie boundary",
+  "AP": "non-interpolated threshold-group average precision; no positives => undefined",
+  "variance": "population variance; kurtosis is excess kurtosis",
+  "brier_significant_pair_fraction": null,
+  "human_validity": "pending independent human labels; model agreement is not human validity",
+  "format_invariance": "pending development perturbation inference",
+  "missing_systems": [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5"
+  ],
+  "constant_baseline": "development prevalence = 0.5; same predictions, not a separate independent system"
+}

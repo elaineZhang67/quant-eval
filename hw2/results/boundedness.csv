@@ -1,0 +1,5 @@
+system,n,score_0_count,score_1_count,loss_0_count,loss_1_count
+S0_deterministic_validator,40,29,0,17,12
+S1_holistic_llm,40,38,0,19,19
+S2_dimension_llm,40,40,0,20,20
+S3_evidence_hybrid,40,37,0,18,19

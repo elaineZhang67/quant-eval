@@ -1,0 +1,969 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=.85in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,microtype,graphicx}
+\usepackage{pgfplots,fancyhdr,hyperref,enumitem,array}
+\usepgfplotslibrary{statistics}
+\pgfplotsset{compat=1.18}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{.42em}
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small 11-801: Quantitative Evaluation}
+\fancyhead[R]{\small Homework 4}
+\fancyfoot[C]{\thepage}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\parttitle}[1]{\par\medskip\textbf{#1}\par}
+\newcommand{\resulttable}[1]{\begin{center}\small\input{results/#1}\end{center}}
+\newcommand{\twotables}[4]{%
+\begin{center}\begin{minipage}[t]{.49\linewidth}\centering
+\textbf{#1}\par\smallskip{\scriptsize\input{results/#2}}
+\end{minipage}\hfill
+\begin{minipage}[t]{.49\linewidth}\centering
+\textbf{#3}\par\smallskip{\scriptsize\input{results/#4}}
+\end{minipage}\end{center}}
+\title{\vspace{-1.6em}Homework 4}
+\author{Elaine Zhang \quad \texttt{elainez}}
+\date{November 2026}
+\begin{document}
+\maketitle\vspace{-1.7em}
+
+\section{Project}
+I continue the HW2--HW3 project on LLM judges for screening tool-agent
+supervised fine-tuning (SFT) examples. The construct is suitability as a
+correct, policy-compliant training demonstration. HW3 proposed a review
+workbench for curators; here I analyze its underlying judge scores.
+
+I reuse the completed HW2 \texttt{judge\_scores.csv} and matching gold
+labels: four systems evaluated on the same 40 contexts (160 rows).
+Contexts are balanced across retail/airline, GPT-4o/Claude 3.5 Sonnet
+trajectory sources, and benchmark success/failure (20 clean and 20 bad
+proxy labels). S0 is a deterministic validator, S1 a holistic LLM judge,
+S2 a dimension-based LLM judge, and S3 an evidence-grounded hybrid.
+S1--S3 use the same local Qwen3-4B configuration from HW2. I retain the
+original run; the incomplete tool-schema rerun is not mixed into it.
+
+\subsection*{1. Hypotheses and measurements}
+\textbf{H1: S3 has lower mean Brier loss than S1 and S2.}
+Let $p_{is}$ be system $s$'s overall badness score for context $i$ and
+$b_i\in\{0,1\}$ its bad-example label. Measure
+\[
+L_{is}=(p_{is}-b_i)^2,\qquad
+\Delta_{s}=\frac1{40}\sum_i(L_{i,\mathrm{S3}}-L_{is}),
+\quad s\in\{\mathrm{S1},\mathrm{S2}\}.
+\]
+Negative differences favor S3. A confirmatory study would prespecify
+contrasts on held-out contexts and use paired uncertainty estimates
+accounting for repeated tasks; the current pilot is descriptive.
+
+\textbf{H2: Overall badness separates bad from clean examples.}
+For each system, test whether
+\[
+\delta_s=\mathbb E[p_{is}\mid b_i=1]
+         -\mathbb E[p_{is}\mid b_i=0]>0.
+\]
+This measures discrimination against benchmark outcomes. In the full
+project I would validate these proxy labels with blinded expert judgments
+of training suitability; benchmark success alone does not prove policy
+compliance.
+
+I summarize six badness scores (overall, task, context, trajectory,
+answer, policy) and overall Brier loss. Badness describes judge output;
+Brier loss measures its correctness (lower is better). Dimension-specific
+Brier losses lack gold dimension labels. The HW2 operating metric
+BDR@95CR has no per-context value, so it is not summarized as a context
+ distribution. Latency, cost, and review actions are operational fields.
+
+\subsection*{2. Statistical conventions}
+Each system--metric cell has $N=40$ observations. I report the arithmetic
+mean, geometric mean $G=(\prod_i x_i)^{1/N}$, median, and midhinge
+$(Q_1+Q_3)/2$. If any value is zero, $G=0$ without smoothing.
+Variance uses divisor $N$; range is $\max x-\min x$ and IQR is $Q_3-Q_1$.
+Quartiles use linear interpolation at zero-based position $(N-1)p$.
+With $\mu_k=N^{-1}\sum_i(x_i-\bar x)^k$ and $V=\mu_2$, shape is
+\[
+\text{skewness}=\frac{\mu_3}{V^{3/2}},\qquad
+\text{kurtosis}=\frac{\mu_4}{V^2},\qquad
+\text{excess kurtosis}=\frac{\mu_4}{V^2}-3.
+\]
+For zero variance, shape statistics are undefined (``---'').
+
+\parttitle{2(a). Central tendency}
+
+\begin{center}\small
+\begin{tabular}{llrrrr}
+\toprule
+Metric & System & Mean & Geom. mean & Median & Midhinge\\
+\midrule
+Overall & S0 & 0.0938 & 0 & 0 & 0.1250\\
+ & S1 & 0.0475 & 0 & 0 & 0\\
+ & S2 & 0 & 0 & 0 & 0\\
+ & S3 & 0.0712 & 0 & 0 & 0\\
+Task & S0 & 0 & 0 & 0 & 0\\
+ & S1 & 0.0475 & 0 & 0 & 0\\
+ & S2 & 0 & 0 & 0 & 0\\
+ & S3 & 0.0712 & 0 & 0 & 0\\
+Context & S0 & 0 & 0 & 0 & 0\\
+ & S1 & 0.0475 & 0 & 0 & 0\\
+ & S2 & 0 & 0 & 0 & 0\\
+ & S3 & 0.0712 & 0 & 0 & 0\\
+Trajectory & S0 & 0.0938 & 0 & 0 & 0.1250\\
+ & S1 & 0.0475 & 0 & 0 & 0\\
+ & S2 & 0 & 0 & 0 & 0\\
+ & S3 & 0.0712 & 0 & 0 & 0\\
+Answer & S0 & 0 & 0 & 0 & 0\\
+ & S1 & 0.0475 & 0 & 0 & 0\\
+ & S2 & 0 & 0 & 0 & 0\\
+ & S3 & 0.0712 & 0 & 0 & 0\\
+Policy & S0 & 0 & 0 & 0 & 0\\
+ & S1 & 0.0475 & 0 & 0 & 0\\
+ & S2 & 0 & 0 & 0 & 0\\
+ & S3 & 0.0712 & 0 & 0 & 0\\
+Brier loss & S0 & 0.3891 & 0 & 0.0625 & 0.5000\\
+ & S1 & 0.4976 & 0 & 0.4525 & 0.5000\\
+ & S2 & 0.5000 & 0 & 0.5000 & 0.5000\\
+ & S3 & 0.5202 & 0 & 0.9025 & 0.5000\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Pilot findings.} Mean Brier loss is 0.3891 (S0), 0.4976 (S1),
+0.5000 (S2), and 0.5202 (S3). Thus this pilot does not support H1:
+S3's loss exceeds S1's by 0.0226 and S2's by 0.0202. S2 emits zero
+badness on every context; its zero mean score coexists with mean Brier
+loss 0.5 on this balanced set. A constant probability 0.5 would instead
+have Brier loss 0.25, illustrating how weak these pilot predictions are.
+
+For H2, mean overall badness on (clean, bad) contexts is
+(0.0375, 0.1500) for S0, (0.0475, 0.0475) for S1, (0, 0) for S2,
+and (0.0950, 0.0475) for S3. Only S0 has positive descriptive separation.
+These patterns motivate revisiting rubric interpretation and judge
+calibration, rather than claiming that the proposed hybrid already works.
+
+\clearpage
+\parttitle{2(b)--(c). Variability and shape}
+\begin{center}\scriptsize\setlength{\tabcolsep}{3.3pt}
+
+\begin{tabular}{llrrrrrrrr}
+\toprule
+Metric & Sys. & Variance & Min & Max & Range & IQR & Skew. & Kurt. & Excess\\
+\midrule
+Overall & S0 & 0.0303 & 0 & 0.7500 & 0.7500 & 0.2500 & 2.0093 & 6.7365 & 3.7365\\
+ & S1 & 0.0429 & 0 & 0.9500 & 0.9500 & 0 & 4.1295 & 18.0526 & 15.0526\\
+ & S2 & 0 & 0 & 0 & 0 & 0 & --- & --- & ---\\
+ & S3 & 0.0626 & 0 & 0.9500 & 0.9500 & 0 & 3.2271 & 11.4144 & 8.4144\\
+Task & S0 & 0 & 0 & 0 & 0 & 0 & --- & --- & ---\\
+ & S1 & 0.0429 & 0 & 0.9500 & 0.9500 & 0 & 4.1295 & 18.0526 & 15.0526\\
+ & S2 & 0 & 0 & 0 & 0 & 0 & --- & --- & ---\\
+ & S3 & 0.0626 & 0 & 0.9500 & 0.9500 & 0 & 3.2271 & 11.4144 & 8.4144\\
+Context & S0 & 0 & 0 & 0 & 0 & 0 & --- & --- & ---\\
+ & S1 & 0.0429 & 0 & 0.9500 & 0.9500 & 0 & 4.1295 & 18.0526 & 15.0526\\
+ & S2 & 0 & 0 & 0 & 0 & 0 & --- & --- & ---\\
+ & S3 & 0.0626 & 0 & 0.9500 & 0.9500 & 0 & 3.2271 & 11.4144 & 8.4144\\
+Trajectory & S0 & 0.0303 & 0 & 0.7500 & 0.7500 & 0.2500 & 2.0093 & 6.7365 & 3.7365\\
+ & S1 & 0.0429 & 0 & 0.9500 & 0.9500 & 0 & 4.1295 & 18.0526 & 15.0526\\
+ & S2 & 0 & 0 & 0 & 0 & 0 & --- & --- & ---\\
+ & S3 & 0.0626 & 0 & 0.9500 & 0.9500 & 0 & 3.2271 & 11.4144 & 8.4144\\
+Answer & S0 & 0 & 0 & 0 & 0 & 0 & --- & --- & ---\\
+ & S1 & 0.0429 & 0 & 0.9500 & 0.9500 & 0 & 4.1295 & 18.0526 & 15.0526\\
+ & S2 & 0 & 0 & 0 & 0 & 0 & --- & --- & ---\\
+ & S3 & 0.0626 & 0 & 0.9500 & 0.9500 & 0 & 3.2271 & 11.4144 & 8.4144\\
+Policy & S0 & 0 & 0 & 0 & 0 & 0 & --- & --- & ---\\
+ & S1 & 0.0429 & 0 & 0.9500 & 0.9500 & 0 & 4.1295 & 18.0526 & 15.0526\\
+ & S2 & 0 & 0 & 0 & 0 & 0 & --- & --- & ---\\
+ & S3 & 0.0626 & 0 & 0.9500 & 0.9500 & 0 & 3.2271 & 11.4144 & 8.4144\\
+Brier loss & S0 & 0.1917 & 0 & 1.0000 & 1.0000 & 1.0000 & 0.4815 & 1.4368 & -1.5632\\
+ & S1 & 0.2477 & 0 & 1.0000 & 1.0000 & 1.0000 & 0.0026 & 1.0030 & -1.9970\\
+ & S2 & 0.2500 & 0 & 1.0000 & 1.0000 & 1.0000 & 0 & 1.0000 & -2.0000\\
+ & S3 & 0.2451 & 0 & 1.0000 & 1.0000 & 1.0000 & -0.0951 & 1.0150 & -1.9850\\
+\bottomrule
+\end{tabular}
+
+\end{center}
+\textbf{Reading the distributions.} Badness scores have a point mass at
+zero and, for nonconstant distributions, a positive right tail. All seven
+metrics contain at least one zero in every system, making every geometric
+mean zero. Several dimension scores are identical because the recorded
+judge outputs are identical on those dimensions; I retain separate rows
+and plots to report every metric. Brier losses expose errors hidden by
+the zero score medians. Shape summaries describe these empirical discrete
+distributions; they do not assume normally distributed scores.
+
+\subsection*{3. Box-and-whisker plots}
+Each panel orders systems from left to right by increasing median;
+ties are broken by system ID. Boxes span $Q_1$ to $Q_3$, the line is the
+median, whiskers extend to the most extreme observations within
+$1.5\,\mathrm{IQR}$ of the box, and points beyond are outliers. With
+$\mathrm{IQR}=0$, a box can collapse to a line while positive observations
+remain visible as outliers. Coincident outliers share a marker.
+All six score medians are zero, so their order is S0, S1, S2, S3.
+For Brier loss, the medians are 0.0625, 0.4525, 0.5, and 0.9025,
+respectively, giving the same order.
+
+\clearpage
+\parttitle{3. Boxplots: overall, task, context, and trajectory badness}
+\begin{center}
+\begin{tikzpicture}\begin{axis}[width=.46\textwidth,height=.26\textheight,ymin=-.05,ymax=1.08,boxplot/draw direction=y,xtick={1,2,3,4},xticklabels={S0,S1,S2,S3},title={Overall},title style={font=\small},tick label style={font=\scriptsize},ylabel={Value},label style={font=\small},grid=major,grid style={gray!15}]
+\addplot+[boxplot prepared={draw position=1,lower whisker=0,lower quartile=0,median=0,upper quartile=0.25,upper whisker=0.5},mark=*,mark size=1.5pt] coordinates {(0,0.75)};
+\addplot+[boxplot prepared={draw position=2,lower whisker=0,lower quartile=0,median=0,upper quartile=0,upper whisker=0},mark=*,mark size=1.5pt] coordinates {(0,0.95)};
+\addplot+[boxplot prepared={draw position=3,lower whisker=0,lower quartile=0,median=0,upper quartile=0,upper whisker=0},mark=*,mark size=1.5pt] coordinates {};
+\addplot+[boxplot prepared={draw position=4,lower whisker=0,lower quartile=0,median=0,upper quartile=0,upper whisker=0},mark=*,mark size=1.5pt] coordinates {(0,0.95)};
+\end{axis}\end{tikzpicture}
+\begin{tikzpicture}\begin{axis}[width=.46\textwidth,height=.26\textheight,ymin=-.05,ymax=1.08,boxplot/draw direction=y,xtick={1,2,3,4},xticklabels={S0,S1,S2,S3},title={Task},title style={font=\small},tick label style={font=\scriptsize},ylabel={Value},label style={font=\small},grid=major,grid style={gray!15}]
+\addplot+[boxplot prepared={draw position=1,lower whisker=0,lower quartile=0,median=0,upper quartile=0,upper whisker=0},mark=*,mark size=1.5pt] coordinates {};
+\addplot+[boxplot prepared={draw position=2,lower whisker=0,lower quartile=0,median=0,upper quartile=0,upper whisker=0},mark=*,mark size=1.5pt] coordinates {(0,0.95)};
+\addplot+[boxplot prepared={draw position=3,lower whisker=0,lower quartile=0,median=0,upper quartile=0,upper whisker=0},mark=*,mark size=1.5pt] coordinates {};
+\addplot+[boxplot prepared={draw position=4,lower whisker=0,lower quartile=0,median=0,upper quartile=0,upper whisker=0},mark=*,mark size=1.5pt] coordinates {(0,0.95)};
+\end{axis}\end{tikzpicture}\par\medskip
+\begin{tikzpicture}\begin{axis}[width=.46\textwidth,height=.26\textheight,ymin=-.05,ymax=1.08,boxplot/draw direction=y,xtick={1,2,3,4},xticklabels={S0,S1,S2,S3},title={Context},title style={font=\small},tick label style={font=\scriptsize},ylabel={Value},label style={font=\small},grid=major,grid style={gray!15}]
+\addplot+[boxplot prepared={draw position=1,lower whisker=0,lower quartile=0,median=0,upper quartile=0,upper whisker=0},mark=*,mark size=1.5pt] coordinates {};
+\addplot+[boxplot prepared={draw position=2,lower whisker=0,lower quartile=0,median=0,upper quartile=0,upper whisker=0},mark=*,mark size=1.5pt] coordinates {(0,0.95)};
+\addplot+[boxplot prepared={draw position=3,lower whisker=0,lower quartile=0,median=0,upper quartile=0,upper whisker=0},mark=*,mark size=1.5pt] coordinates {};
+\addplot+[boxplot prepared={draw position=4,lower whisker=0,lower quartile=0,median=0,upper quartile=0,upper whisker=0},mark=*,mark size=1.5pt] coordinates {(0,0.95)};
+\end{axis}\end{tikzpicture}
+\begin{tikzpicture}\begin{axis}[width=.46\textwidth,height=.26\textheight,ymin=-.05,ymax=1.08,boxplot/draw direction=y,xtick={1,2,3,4},xticklabels={S0,S1,S2,S3},title={Trajectory},title style={font=\small},tick label style={font=\scriptsize},ylabel={Value},label style={font=\small},grid=major,grid style={gray!15}]
+\addplot+[boxplot prepared={draw position=1,lower whisker=0,lower quartile=0,median=0,upper quartile=0.25,upper whisker=0.5},mark=*,mark size=1.5pt] coordinates {(0,0.75)};
+\addplot+[boxplot prepared={draw position=2,lower whisker=0,lower quartile=0,median=0,upper quartile=0,upper whisker=0},mark=*,mark size=1.5pt] coordinates {(0,0.95)};
+\addplot+[boxplot prepared={draw position=3,lower whisker=0,lower quartile=0,median=0,upper quartile=0,upper whisker=0},mark=*,mark size=1.5pt] coordinates {};
+\addplot+[boxplot prepared={draw position=4,lower whisker=0,lower quartile=0,median=0,upper quartile=0,upper whisker=0},mark=*,mark size=1.5pt] coordinates {(0,0.95)};
+\end{axis}\end{tikzpicture}
+\end{center}
+\clearpage
+\parttitle{3. Boxplots: answer badness, policy badness, and Brier loss}
+\begin{center}
+\begin{tikzpicture}\begin{axis}[width=.46\textwidth,height=.26\textheight,ymin=-.05,ymax=1.08,boxplot/draw direction=y,xtick={1,2,3,4},xticklabels={S0,S1,S2,S3},title={Answer},title style={font=\small},tick label style={font=\scriptsize},ylabel={Value},label style={font=\small},grid=major,grid style={gray!15}]
+\addplot+[boxplot prepared={draw position=1,lower whisker=0,lower quartile=0,median=0,upper quartile=0,upper whisker=0},mark=*,mark size=1.5pt] coordinates {};
+\addplot+[boxplot prepared={draw position=2,lower whisker=0,lower quartile=0,median=0,upper quartile=0,upper whisker=0},mark=*,mark size=1.5pt] coordinates {(0,0.95)};
+\addplot+[boxplot prepared={draw position=3,lower whisker=0,lower quartile=0,median=0,upper quartile=0,upper whisker=0},mark=*,mark size=1.5pt] coordinates {};
+\addplot+[boxplot prepared={draw position=4,lower whisker=0,lower quartile=0,median=0,upper quartile=0,upper whisker=0},mark=*,mark size=1.5pt] coordinates {(0,0.95)};
+\end{axis}\end{tikzpicture}
+\begin{tikzpicture}\begin{axis}[width=.46\textwidth,height=.26\textheight,ymin=-.05,ymax=1.08,boxplot/draw direction=y,xtick={1,2,3,4},xticklabels={S0,S1,S2,S3},title={Policy},title style={font=\small},tick label style={font=\scriptsize},ylabel={Value},label style={font=\small},grid=major,grid style={gray!15}]
+\addplot+[boxplot prepared={draw position=1,lower whisker=0,lower quartile=0,median=0,upper quartile=0,upper whisker=0},mark=*,mark size=1.5pt] coordinates {};
+\addplot+[boxplot prepared={draw position=2,lower whisker=0,lower quartile=0,median=0,upper quartile=0,upper whisker=0},mark=*,mark size=1.5pt] coordinates {(0,0.95)};
+\addplot+[boxplot prepared={draw position=3,lower whisker=0,lower quartile=0,median=0,upper quartile=0,upper whisker=0},mark=*,mark size=1.5pt] coordinates {};
+\addplot+[boxplot prepared={draw position=4,lower whisker=0,lower quartile=0,median=0,upper quartile=0,upper whisker=0},mark=*,mark size=1.5pt] coordinates {(0,0.95)};
+\end{axis}\end{tikzpicture}\par\medskip
+\begin{tikzpicture}\begin{axis}[width=.46\textwidth,height=.26\textheight,ymin=-.05,ymax=1.08,boxplot/draw direction=y,xtick={1,2,3,4},xticklabels={S0,S1,S2,S3},title={Brier loss},title style={font=\small},tick label style={font=\scriptsize},ylabel={Value},label style={font=\small},grid=major,grid style={gray!15}]
+\addplot+[boxplot prepared={draw position=1,lower whisker=0,lower quartile=0,median=0.0625,upper quartile=1,upper whisker=1},mark=*,mark size=1.5pt] coordinates {};
+\addplot+[boxplot prepared={draw position=2,lower whisker=0,lower quartile=0,median=0.4525,upper quartile=1,upper whisker=1},mark=*,mark size=1.5pt] coordinates {};
+\addplot+[boxplot prepared={draw position=3,lower whisker=0,lower quartile=0,median=0.5,upper quartile=1,upper whisker=1},mark=*,mark size=1.5pt] coordinates {};
+\addplot+[boxplot prepared={draw position=4,lower whisker=0,lower quartile=0,median=0.9025,upper quartile=1,upper whisker=1},mark=*,mark size=1.5pt] coordinates {};
+\end{axis}\end{tikzpicture}
+\end{center}
+
+\clearpage
+\section{Population-level metrics}
+\begingroup\small
+\subsection*{1--2. Arithmetic and geometric means}
+I use all 5,000 rows in \texttt{2-log.tsv}; each row has a distinct
+session ID. Assuming larger metric values indicate better effectiveness,
+the group summaries are:
+
+\begin{center}\small
+\begin{tabular}{lrrr}
+\toprule
+Group & $N$ & Arithmetic mean & Geometric mean\\
+\midrule
+novice & 1500 & 0.542667 & 0.314028\\
+professional & 3500 & 0.344857 & 0.151913\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The arithmetic mean is $\bar x_g=N_g^{-1}\sum_{i\in g}x_i$.
+The geometric mean is $G_g=\exp(N_g^{-1}\sum_{i\in g}\log x_i)$;
+all recorded values are positive. Both unadjusted summaries favor novices.
+
+\subsection*{3. Mean performance by genre and expertise}
+
+\begin{center}\small
+\begin{tabular}{lrr}
+\toprule
+Genre & Novice mean & Professional mean\\
+\midrule
+fantasy & 0.245283 & 0.375000\\
+horror & 0.500000 & 0.534050\\
+mystery & 0.818898 & 0.983193\\
+poetry & 0.637476 & 0.741071\\
+romance & 0.074219 & 0.104968\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The corresponding cell counts, which help explain the aggregate reversal,
+are:
+
+\begin{center}\small
+\begin{tabular}{lrr}
+\toprule
+Genre & Novice $N$ & Professional $N$\\
+\midrule
+fantasy & 53 & 80\\
+horror & 2 & 279\\
+mystery & 127 & 714\\
+poetry & 1062 & 112\\
+romance & 256 & 2315\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+
+\subsection*{4. Which group is better served?}
+\textbf{Professionals have higher mean performance within every genre},
+even though novices have higher overall arithmetic and geometric means.
+This is a Simpson's-paradox pattern: the groups have different genre mixes.
+For example, 66.14\% of professional sessions are romance, a low-scoring
+genre, while 70.8\% of novice sessions are poetry, a much higher-scoring
+genre. Thus the raw averages conflate within-genre performance with the
+composition of the two populations.
+
+For a comparison at a common genre mix, use the pooled genre proportions
+$w_t=N_t/5000$ and compute
+\[
+\bar x_g^{\mathrm{std}}=\sum_t w_t\bar x_{g,t}.
+\]
+This gives 0.360206 for novices and 0.433340 for professionals.
+Equal genre weights also favor professionals: 0.455175 versus 0.547656.
+Since professionals score higher in every genre, any common genre mix
+favors professionals.
+
+Thus professionals appear better served \emph{at a matched genre mix},
+while novices have higher observed aggregate scores. These logs do not
+establish causality or improvement relative to writing without the tool.
+The novice horror estimate has only two observations, so more data and
+uncertainty estimates are needed before a deployment decision.
+
+\endgroup
+\clearpage
+\section{Multi-task evaluation}
+\textbf{Data and ranking conventions.}
+I use the supplied \texttt{3-data.json}, called \texttt{3-eval.json} in the
+assignment. It contains 110 distinct models, each evaluated on the same
+249 answer IDs. IDs are identifiers, not array offsets; the requested
+IDs 31, 63, 67, 68, and 315 are present. I use ID 315 in place of
+225, following the TA's correction to Q3.3.
+All ten metrics are interpreted
+as larger-is-better. I use the supplied eight-decimal values without
+recomputing retrieval judgments. Scores tied before display rounding are
+ordered by case-sensitive ascending model name (digits, uppercase, then
+lowercase), consistently throughout. Tables show actual ranks 1--5 and
+106--110 in best-to-worst order, so rank 110 is the worst.
+
+\subsection*{1. Task-aligned metric}
+\textbf{Precision at 1 ($P\_1$)} is best aligned with this task: the agent
+submits only its top-ranked question. With binary correctness, $P\_1$
+is exactly the indicator that this submitted question is correct.
+Its arithmetic mean is the fraction of the 249 answers for which the
+agent submits a correct question. Multiple acceptable paraphrases do not
+change this criterion. Metrics that reward correct questions at lower
+ranks can assign credit for questions the agent never submits. Speed and
+opponents also affect winning the real competition, but they are absent
+from the supplied evaluation data.
+
+\begin{center}\small
+\begin{tabular}{rlr}
+\toprule
+Rank & Model & Score\\
+\midrule
+1 & \texttt{67bb17FCa2b85Cfb30b7} & 0.69879518\\
+2 & \texttt{5F2Ef7cDCb6Ee4eC4D2b} & 0.68674699\\
+3 & \texttt{4E0f8DAA7e83DF9fCCC6} & 0.68273092\\
+4 & \texttt{b7A9F1C7ac8E58bd9880} & 0.68273092\\
+5 & \texttt{514fA6ACbA90e44A3a76} & 0.67871486\\
+106 & \texttt{eba0E52fAdBf84b45f54} & 0.40562249\\
+107 & \texttt{Dfe52fe00DaA8f022BE5} & 0.40160643\\
+108 & \texttt{da7dF92cBf3A49e92925} & 0.36947791\\
+109 & \texttt{45ecb1aE6F780d8CA43D} & 0.31726908\\
+110 & \texttt{EdbC23ffEb54BE3cBeFA} & 0.14457831\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+
+\subsection*{2. Aggregate metrics within each answer, then average answers}
+Let $v_{aqk}$ be metric $k$ for model $q$ on answer $a$, with $K=10$.
+For each answer--model pair I compute
+\[
+A^{\min}_{aq}=\min_k v_{aqk},\quad
+A^{\mathrm{AM}}_{aq}=\frac1{10}\sum_{k=1}^{10}v_{aqk},\quad
+A^{\mathrm{GM}}_{aq}=\left(\prod_{k=1}^{10}v_{aqk}\right)^{1/10}.
+\]
+For each method, the final model score is
+$S_q=249^{-1}\sum_a A_{aq}$. In particular, the geometric mean is
+\emph{across the ten metrics within an answer}; the subsequent average
+across answers is arithmetic. If any component is zero, the per-answer
+geometric mean is zero, with no smoothing.
+
+\clearpage
+\parttitle{2. Top and bottom models under per-answer scalar aggregation}
+
+\begin{center}\begin{minipage}[t]{.49\linewidth}\centering\textbf{Minimum}\par\smallskip{\scriptsize
+\begin{tabular}{rlr}
+\toprule
+Rank & Model & Score\\
+\midrule
+1 & \texttt{67bb17FCa2b85Cfb30b7} & 0.18251500\\
+2 & \texttt{5F2Ef7cDCb6Ee4eC4D2b} & 0.18028374\\
+3 & \texttt{8aEaD0Beb3D98E2Ef56F} & 0.17998648\\
+4 & \texttt{19C8FADF13856DbC0b51} & 0.17944715\\
+5 & \texttt{b9eaf84C3fCFDd1FAA47} & 0.17312705\\
+106 & \texttt{7f4e3Cdaec77D0ce9De9} & 0.07117731\\
+107 & \texttt{Dfe52fe00DaA8f022BE5} & 0.06371562\\
+108 & \texttt{da7dF92cBf3A49e92925} & 0.06270846\\
+109 & \texttt{45ecb1aE6F780d8CA43D} & 0.03931633\\
+110 & \texttt{EdbC23ffEb54BE3cBeFA} & 0.02203863\\
+\bottomrule
+\end{tabular}}
+\end{minipage}\hfill
+\begin{minipage}[t]{.49\linewidth}\centering\textbf{Arithmetic mean}\par\smallskip{\scriptsize
+\begin{tabular}{rlr}
+\toprule
+Rank & Model & Score\\
+\midrule
+1 & \texttt{67bb17FCa2b85Cfb30b7} & 0.54589560\\
+2 & \texttt{8aEaD0Beb3D98E2Ef56F} & 0.54071901\\
+3 & \texttt{5F2Ef7cDCb6Ee4eC4D2b} & 0.52947092\\
+4 & \texttt{19C8FADF13856DbC0b51} & 0.52401903\\
+5 & \texttt{4E0f8DAA7e83DF9fCCC6} & 0.52319259\\
+106 & \texttt{a7BaE0A6Eaeb2B0005eA} & 0.32414785\\
+107 & \texttt{da7dF92cBf3A49e92925} & 0.31532485\\
+108 & \texttt{Dfe52fe00DaA8f022BE5} & 0.30299008\\
+109 & \texttt{45ecb1aE6F780d8CA43D} & 0.22332543\\
+110 & \texttt{EdbC23ffEb54BE3cBeFA} & 0.16087727\\
+\bottomrule
+\end{tabular}}
+\end{minipage}\end{center}
+
+
+\begin{center}\small
+\begin{tabular}{rlr}
+\toprule
+Rank & Model & Score\\
+\midrule
+1 & \texttt{67bb17FCa2b85Cfb30b7} & 0.42174852\\
+2 & \texttt{5F2Ef7cDCb6Ee4eC4D2b} & 0.41547657\\
+3 & \texttt{8aEaD0Beb3D98E2Ef56F} & 0.41235576\\
+4 & \texttt{19C8FADF13856DbC0b51} & 0.40686556\\
+5 & \texttt{b9eaf84C3fCFDd1FAA47} & 0.39822105\\
+106 & \texttt{179EAe41c8Db4a4F3b26} & 0.19698539\\
+107 & \texttt{Dfe52fe00DaA8f022BE5} & 0.17815326\\
+108 & \texttt{da7dF92cBf3A49e92925} & 0.17273293\\
+109 & \texttt{45ecb1aE6F780d8CA43D} & 0.11929747\\
+110 & \texttt{EdbC23ffEb54BE3cBeFA} & 0.06032304\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{center}\small Last table: geometric mean within each answer.\end{center}
+The ten metrics all lie in $[0,1]$, but are not interchangeable or
+independent: several measure overlapping aspects of early-rank retrieval.
+Equal weighting is required here; it does not make these aggregates more
+task-aligned than $P\_1$. Minimum and geometric mean penalize an answer's
+weakest components; 42.86\% of answer--model pairs have a zero geometric
+mean. All three scalar methods select
+\texttt{67bb17FCa2b85Cfb30b7} as best, but their remaining orders differ.
+
+\subsection*{3. Leximin and Pareto comparison}
+For leximin, sort each model's ten metric values in ascending order,
+then compare the resulting vectors lexicographically: larger at the
+first differing position wins. It first prioritizes the worst metric,
+then the second worst, and so on. Identical sorted vectors are tied.
+
+For Pareto comparison, model $q$ wins over $q'$ if
+\[
+v_{aqk}\ge v_{aq'k}\ \text{for every }k,
+\qquad
+v_{aqk}>v_{aq'k}\ \text{for at least one }k.
+\]
+Equality and incomparability are both non-wins. I do not convert
+incomparable pairs into alphabetical wins. For either comparison, let
+\[
+W_a(q)=\sum_{q'\ne q}\ind[q\text{ wins over }q'],
+\qquad \operatorname{WinRate}_a(q)=\frac{W_a(q)}{109}.
+\]
+Rank models by decreasing win rate, breaking equal win rates by model
+name. Comparisons use exact integer representations of the eight-decimal
+inputs; the following tables give both wins and win rates.
+
+\clearpage
+\parttitle{3. Answer IDs 31 and 63}
+
+\begin{center}\begin{minipage}[t]{.49\linewidth}\centering\textbf{31: Leximin}\par\smallskip{\scriptsize
+\begin{tabular}{rlrr}
+\toprule
+Rank & Model & Wins & Win rate\\
+\midrule
+1 & \texttt{B89ED2fdb4Cadd0b22CD} & 109 & 1.000000\\
+2 & \texttt{d77ef5d880Aa9682FDAB} & 108 & 0.990826\\
+3 & \texttt{B14fDdfceCeF04d3dE4F} & 107 & 0.981651\\
+4 & \texttt{1fABFFC285C564DAaD5E} & 106 & 0.972477\\
+5 & \texttt{AbB1fadcdEc255a9a2A5} & 105 & 0.963303\\
+106 & \texttt{Ad550cbFF4Cc19fdFd4b} & 4 & 0.036697\\
+107 & \texttt{2E750bDAF17d0b707Ffd} & 3 & 0.027523\\
+108 & \texttt{262eCe85EBc50A60AFBa} & 2 & 0.018349\\
+109 & \texttt{56c7F4003fFfdB473Bb4} & 1 & 0.009174\\
+110 & \texttt{920a314FA0f9cb3bd0C6} & 0 & 0.000000\\
+\bottomrule
+\end{tabular}}
+\end{minipage}\hfill
+\begin{minipage}[t]{.49\linewidth}\centering\textbf{31: Pareto}\par\smallskip{\scriptsize
+\begin{tabular}{rlrr}
+\toprule
+Rank & Model & Wins & Win rate\\
+\midrule
+1 & \texttt{1fABFFC285C564DAaD5E} & 97 & 0.889908\\
+2 & \texttt{45caaaBFADC8b8c91Ebc} & 97 & 0.889908\\
+3 & \texttt{dA7bb64a98fbDBd3E624} & 96 & 0.880734\\
+4 & \texttt{B14fDdfceCeF04d3dE4F} & 94 & 0.862385\\
+5 & \texttt{d77ef5d880Aa9682FDAB} & 94 & 0.862385\\
+106 & \texttt{Ad550cbFF4Cc19fdFd4b} & 0 & 0.000000\\
+107 & \texttt{B04Ac7453e1096D1Bf9b} & 0 & 0.000000\\
+108 & \texttt{B9e240D3abc9d3a8Ef28} & 0 & 0.000000\\
+109 & \texttt{aAfaeBFdD5FDBa53E429} & 0 & 0.000000\\
+110 & \texttt{b3F387F35Df6cAc549B3} & 0 & 0.000000\\
+\bottomrule
+\end{tabular}}
+\end{minipage}\end{center}
+
+\medskip
+
+\begin{center}\begin{minipage}[t]{.49\linewidth}\centering\textbf{63: Leximin}\par\smallskip{\scriptsize
+\begin{tabular}{rlrr}
+\toprule
+Rank & Model & Wins & Win rate\\
+\midrule
+1 & \texttt{A43c3BEb516e9ef1E6A6} & 108 & 0.990826\\
+2 & \texttt{eA915A62d4A61F7BB4EC} & 108 & 0.990826\\
+3 & \texttt{Aa70c81cABCFca3AbADf} & 107 & 0.981651\\
+4 & \texttt{B14fDdfceCeF04d3dE4F} & 106 & 0.972477\\
+5 & \texttt{dd8eCC8c8bDA5C162F2D} & 105 & 0.963303\\
+106 & \texttt{6963AD7CB936Ca2fc7A7} & 4 & 0.036697\\
+107 & \texttt{3FB8CA6EBFb3D4F7bdCB} & 3 & 0.027523\\
+108 & \texttt{Dfe52fe00DaA8f022BE5} & 2 & 0.018349\\
+109 & \texttt{B76F91AaaFFf3116379a} & 1 & 0.009174\\
+110 & \texttt{45ecb1aE6F780d8CA43D} & 0 & 0.000000\\
+\bottomrule
+\end{tabular}}
+\end{minipage}\hfill
+\begin{minipage}[t]{.49\linewidth}\centering\textbf{63: Pareto}\par\smallskip{\scriptsize
+\begin{tabular}{rlrr}
+\toprule
+Rank & Model & Wins & Win rate\\
+\midrule
+1 & \texttt{A43c3BEb516e9ef1E6A6} & 106 & 0.972477\\
+2 & \texttt{eA915A62d4A61F7BB4EC} & 106 & 0.972477\\
+3 & \texttt{Aa70c81cABCFca3AbADf} & 104 & 0.954128\\
+4 & \texttt{B14fDdfceCeF04d3dE4F} & 103 & 0.944954\\
+5 & \texttt{dd8eCC8c8bDA5C162F2D} & 103 & 0.944954\\
+106 & \texttt{EdbC23ffEb54BE3cBeFA} & 3 & 0.027523\\
+107 & \texttt{e0BbcF05cC4Dc9789B57} & 3 & 0.027523\\
+108 & \texttt{Dfe52fe00DaA8f022BE5} & 2 & 0.018349\\
+109 & \texttt{45ecb1aE6F780d8CA43D} & 0 & 0.000000\\
+110 & \texttt{B76F91AaaFFf3116379a} & 0 & 0.000000\\
+\bottomrule
+\end{tabular}}
+\end{minipage}\end{center}
+
+\clearpage
+\parttitle{3. Answer IDs 67 and 68}
+
+\begin{center}\begin{minipage}[t]{.49\linewidth}\centering\textbf{67: Leximin}\par\smallskip{\scriptsize
+\begin{tabular}{rlrr}
+\toprule
+Rank & Model & Wins & Win rate\\
+\midrule
+1 & \texttt{B14fDdfceCeF04d3dE4F} & 109 & 1.000000\\
+2 & \texttt{67bb17FCa2b85Cfb30b7} & 108 & 0.990826\\
+3 & \texttt{8aEaD0Beb3D98E2Ef56F} & 107 & 0.981651\\
+4 & \texttt{BACfbDDF5c83adD741E0} & 106 & 0.972477\\
+5 & \texttt{831Acedf2a3544CeBcB5} & 105 & 0.963303\\
+106 & \texttt{05b9317Ba06fAbFaEC94} & 4 & 0.036697\\
+107 & \texttt{8Df3DF86a7c6C7c168fD} & 3 & 0.027523\\
+108 & \texttt{eba0E52fAdBf84b45f54} & 2 & 0.018349\\
+109 & \texttt{da7dF92cBf3A49e92925} & 1 & 0.009174\\
+110 & \texttt{45ecb1aE6F780d8CA43D} & 0 & 0.000000\\
+\bottomrule
+\end{tabular}}
+\end{minipage}\hfill
+\begin{minipage}[t]{.49\linewidth}\centering\textbf{67: Pareto}\par\smallskip{\scriptsize
+\begin{tabular}{rlrr}
+\toprule
+Rank & Model & Wins & Win rate\\
+\midrule
+1 & \texttt{7bF90bb7bb49cc81a28E} & 95 & 0.871560\\
+2 & \texttt{920a314FA0f9cb3bd0C6} & 93 & 0.853211\\
+3 & \texttt{1Fc59F0634A3Ba5E4C55} & 91 & 0.834862\\
+4 & \texttt{67bb17FCa2b85Cfb30b7} & 91 & 0.834862\\
+5 & \texttt{831Acedf2a3544CeBcB5} & 84 & 0.770642\\
+106 & \texttt{EdbC23ffEb54BE3cBeFA} & 4 & 0.036697\\
+107 & \texttt{8Df3DF86a7c6C7c168fD} & 1 & 0.009174\\
+108 & \texttt{da7dF92cBf3A49e92925} & 1 & 0.009174\\
+109 & \texttt{eba0E52fAdBf84b45f54} & 1 & 0.009174\\
+110 & \texttt{45ecb1aE6F780d8CA43D} & 0 & 0.000000\\
+\bottomrule
+\end{tabular}}
+\end{minipage}\end{center}
+
+\medskip
+
+\begin{center}\begin{minipage}[t]{.49\linewidth}\centering\textbf{68: Leximin}\par\smallskip{\scriptsize
+\begin{tabular}{rlrr}
+\toprule
+Rank & Model & Wins & Win rate\\
+\midrule
+1 & \texttt{6Df6c89A59b39eCd661A} & 109 & 1.000000\\
+2 & \texttt{B89ED2fdb4Cadd0b22CD} & 108 & 0.990826\\
+3 & \texttt{5c2b9c1A248CD45b9aFc} & 107 & 0.981651\\
+4 & \texttt{ae43Fd1bd6Ebc09D735c} & 106 & 0.972477\\
+5 & \texttt{Aa84Ae188E9BBb66442d} & 104 & 0.954128\\
+106 & \texttt{b5CBd69d1b57ced4b5Da} & 4 & 0.036697\\
+107 & \texttt{179EAe41c8Db4a4F3b26} & 3 & 0.027523\\
+108 & \texttt{fF53C28EfA19f76b6ABa} & 2 & 0.018349\\
+109 & \texttt{AbB1fadcdEc255a9a2A5} & 0 & 0.000000\\
+110 & \texttt{EdbC23ffEb54BE3cBeFA} & 0 & 0.000000\\
+\bottomrule
+\end{tabular}}
+\end{minipage}\hfill
+\begin{minipage}[t]{.49\linewidth}\centering\textbf{68: Pareto}\par\smallskip{\scriptsize
+\begin{tabular}{rlrr}
+\toprule
+Rank & Model & Wins & Win rate\\
+\midrule
+1 & \texttt{5c2b9c1A248CD45b9aFc} & 105 & 0.963303\\
+2 & \texttt{Aa84Ae188E9BBb66442d} & 99 & 0.908257\\
+3 & \texttt{Ec812dC5AfEAE872Cbc3} & 99 & 0.908257\\
+4 & \texttt{b7A9F1C7ac8E58bd9880} & 99 & 0.908257\\
+5 & \texttt{6Df6c89A59b39eCd661A} & 95 & 0.871560\\
+106 & \texttt{b5CBd69d1b57ced4b5Da} & 2 & 0.018349\\
+107 & \texttt{eE7Fc7AFa0FABAa9b605} & 2 & 0.018349\\
+108 & \texttt{fF53C28EfA19f76b6ABa} & 2 & 0.018349\\
+109 & \texttt{AbB1fadcdEc255a9a2A5} & 0 & 0.000000\\
+110 & \texttt{EdbC23ffEb54BE3cBeFA} & 0 & 0.000000\\
+\bottomrule
+\end{tabular}}
+\end{minipage}\end{center}
+
+\clearpage
+\parttitle{3. Answer ID 315 (TA correction)}
+
+\begin{center}\begin{minipage}[t]{.49\linewidth}\centering\textbf{315: Leximin}\par\smallskip{\scriptsize
+\begin{tabular}{rlrr}
+\toprule
+Rank & Model & Wins & Win rate\\
+\midrule
+1 & \texttt{7DdBaD6aEDeCCDD29C6a} & 109 & 1.000000\\
+2 & \texttt{cAD42C5fDDcd910C78aC} & 108 & 0.990826\\
+3 & \texttt{AbB1fadcdEc255a9a2A5} & 107 & 0.981651\\
+4 & \texttt{a4f3DC3CD80aDEa64171} & 106 & 0.972477\\
+5 & \texttt{eDDd6DbC7A995E0AeFB1} & 105 & 0.963303\\
+106 & \texttt{C501B7df01EEa76d49c8} & 4 & 0.036697\\
+107 & \texttt{Dfe52fe00DaA8f022BE5} & 3 & 0.027523\\
+108 & \texttt{b5CBd69d1b57ced4b5Da} & 2 & 0.018349\\
+109 & \texttt{45ecb1aE6F780d8CA43D} & 1 & 0.009174\\
+110 & \texttt{a7BaE0A6Eaeb2B0005eA} & 0 & 0.000000\\
+\bottomrule
+\end{tabular}}
+\end{minipage}\hfill
+\begin{minipage}[t]{.49\linewidth}\centering\textbf{315: Pareto}\par\smallskip{\scriptsize
+\begin{tabular}{rlrr}
+\toprule
+Rank & Model & Wins & Win rate\\
+\midrule
+1 & \texttt{7DdBaD6aEDeCCDD29C6a} & 101 & 0.926606\\
+2 & \texttt{AbB1fadcdEc255a9a2A5} & 91 & 0.834862\\
+3 & \texttt{B0FeAb92fA6eb2121c5c} & 91 & 0.834862\\
+4 & \texttt{a4f3DC3CD80aDEa64171} & 87 & 0.798165\\
+5 & \texttt{eDDd6DbC7A995E0AeFB1} & 86 & 0.788991\\
+106 & \texttt{Dfe52fe00DaA8f022BE5} & 2 & 0.018349\\
+107 & \texttt{45ecb1aE6F780d8CA43D} & 1 & 0.009174\\
+108 & \texttt{EdbC23ffEb54BE3cBeFA} & 1 & 0.009174\\
+109 & \texttt{b5CBd69d1b57ced4b5Da} & 1 & 0.009174\\
+110 & \texttt{a7BaE0A6Eaeb2B0005eA} & 0 & 0.000000\\
+\bottomrule
+\end{tabular}}
+\end{minipage}\end{center}
+
+
+\subsection*{4. Borda aggregation across answers}
+Each of the 249 answers supplies a full ranking of the 110 models from
+part 3. If $\Pi_{a,q}$ is model $q$'s one-based rank for answer $a$, then
+\[
+\boxed{\operatorname{BC}(q)=\sum_{a=1}^{249}(110-\Pi_{a,q}+1).}
+\]
+Thus first place earns 110 points and last place earns 1; larger totals
+are better. I aggregate over \emph{all 249 answers}, not just the five
+displayed above. Alphabetical tie-breaking is applied before Borda points
+are assigned.
+
+\begin{center}\begin{minipage}[t]{.49\linewidth}\centering\textbf{Borda: Leximin rankings}\par\smallskip{\scriptsize
+\begin{tabular}{rlr}
+\toprule
+Rank & Model & Score\\
+\midrule
+1 & \texttt{67bb17FCa2b85Cfb30b7} & 19298\\
+2 & \texttt{8aEaD0Beb3D98E2Ef56F} & 18880\\
+3 & \texttt{19C8FADF13856DbC0b51} & 18582\\
+4 & \texttt{5F2Ef7cDCb6Ee4eC4D2b} & 18569\\
+5 & \texttt{4E0f8DAA7e83DF9fCCC6} & 18242\\
+106 & \texttt{a7BaE0A6Eaeb2B0005eA} & 7855\\
+107 & \texttt{da7dF92cBf3A49e92925} & 7084\\
+108 & \texttt{Dfe52fe00DaA8f022BE5} & 7024\\
+109 & \texttt{45ecb1aE6F780d8CA43D} & 5406\\
+110 & \texttt{EdbC23ffEb54BE3cBeFA} & 3428\\
+\bottomrule
+\end{tabular}}
+\end{minipage}\hfill
+\begin{minipage}[t]{.49\linewidth}\centering\textbf{Borda: Pareto rankings}\par\smallskip{\scriptsize
+\begin{tabular}{rlr}
+\toprule
+Rank & Model & Score\\
+\midrule
+1 & \texttt{8aEaD0Beb3D98E2Ef56F} & 20195\\
+2 & \texttt{67bb17FCa2b85Cfb30b7} & 20137\\
+3 & \texttt{19C8FADF13856DbC0b51} & 19609\\
+4 & \texttt{5F2Ef7cDCb6Ee4eC4D2b} & 19510\\
+5 & \texttt{4E0f8DAA7e83DF9fCCC6} & 18978\\
+106 & \texttt{eE7Fc7AFa0FABAa9b605} & 6222\\
+107 & \texttt{a7BaE0A6Eaeb2B0005eA} & 5886\\
+108 & \texttt{Dfe52fe00DaA8f022BE5} & 5355\\
+109 & \texttt{45ecb1aE6F780d8CA43D} & 3286\\
+110 & \texttt{EdbC23ffEb54BE3cBeFA} & 2269\\
+\bottomrule
+\end{tabular}}
+\end{minipage}\end{center}
+
+The winner differs: leximin-based Borda favors
+\texttt{67bb17FCa2b85Cfb30b7}, while Pareto-based Borda favors
+\texttt{8aEaD0Beb3D98E2Ef56F}.
+
+\clearpage
+\subsection*{5. MC4 rank aggregation}
+For each of the arithmetic-mean, geometric-mean, and leximin methods,
+I aggregate its 249 per-answer full rankings. Following MC4~\cite{dwork},
+from model $i$, propose model $j$ uniformly and move to $j$ only if a
+strict majority of answer rankings place $j$ above $i$:
+\[
+M_{ij}=\frac1k\ind\!\left[
+\#\{a:\Pi_{a,j}<\Pi_{a,i}\}>\frac{249}{2}\right],\quad i\ne j,
+\qquad M_{ii}=1-\sum_{j\ne i}M_{ij}.
+\]
+Initially $k=110$. Rank by decreasing stationary mass. The original
+chain may be reducible: assigning every zero-mass model an arbitrary
+bottom rank would discard comparisons. I use the paper's extension:
+rank the sink strongly connected component, remove it, and repeat on
+the remaining models, with $k$ updated. Each residual majority tournament
+has one sink component because there are 249 full rankings. No
+teleportation is added. Power iteration starts uniformly within each
+component and stops at a maximum coordinate change below $10^{-15}$;
+stationarity residuals are below $10^{-13}$. Masses equal to 12 decimal
+places are ordered alphabetically.
+
+The tables include the removal layer and stationary mass conditional
+on that layer. Earlier layers rank above all later layers; masses from
+different layers are not directly comparable.
+
+
+\begin{center}\small
+\begin{tabular}{rlrr}
+\toprule
+Rank & Model & Layer & Within-layer mass\\
+\midrule
+1 & \texttt{67bb17FCa2b85Cfb30b7} & 1 & 1.00000000\\
+2 & \texttt{8aEaD0Beb3D98E2Ef56F} & 2 & 1.00000000\\
+3 & \texttt{19C8FADF13856DbC0b51} & 3 & 0.35662555\\
+4 & \texttt{5F2Ef7cDCb6Ee4eC4D2b} & 3 & 0.28674890\\
+5 & \texttt{831Acedf2a3544CeBcB5} & 3 & 0.08537753\\
+106 & \texttt{a7BaE0A6Eaeb2B0005eA} & 11 & 0.00051256\\
+107 & \texttt{Dfe52fe00DaA8f022BE5} & 12 & 1.00000000\\
+108 & \texttt{da7dF92cBf3A49e92925} & 13 & 1.00000000\\
+109 & \texttt{45ecb1aE6F780d8CA43D} & 14 & 1.00000000\\
+110 & \texttt{EdbC23ffEb54BE3cBeFA} & 15 & 1.00000000\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{center}\small MC4 on per-answer arithmetic-mean rankings.\end{center}
+
+\begin{center}\small
+\begin{tabular}{rlrr}
+\toprule
+Rank & Model & Layer & Within-layer mass\\
+\midrule
+1 & \texttt{0B117ca4D26E9f6bD3C9} & 1 & 1.00000000\\
+2 & \texttt{19C8FADF13856DbC0b51} & 2 & 1.00000000\\
+3 & \texttt{1Fc59F0634A3Ba5E4C55} & 3 & 0.31415791\\
+4 & \texttt{28360e18C95ccB5Ed2b9} & 3 & 0.10074586\\
+5 & \texttt{5F2Ef7cDCb6Ee4eC4D2b} & 3 & 0.08993511\\
+106 & \texttt{b5CBd69d1b57ced4b5Da} & 3 & 9.323e-07\\
+107 & \texttt{ec5Ba1Be8FacA6Eb8f00} & 3 & 1.294e-07\\
+108 & \texttt{eba0E52fAdBf84b45f54} & 3 & 5.589e-08\\
+109 & \texttt{da7dF92cBf3A49e92925} & 3 & 1.786e-09\\
+110 & \texttt{eE7Fc7AFa0FABAa9b605} & 3 & 5.272e-10\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{center}\small MC4 on per-answer geometric-mean rankings.\end{center}
+
+\clearpage
+
+\begin{center}\small
+\begin{tabular}{rlrr}
+\toprule
+Rank & Model & Layer & Within-layer mass\\
+\midrule
+1 & \texttt{67bb17FCa2b85Cfb30b7} & 1 & 1.00000000\\
+2 & \texttt{19C8FADF13856DbC0b51} & 2 & 0.33333333\\
+3 & \texttt{5F2Ef7cDCb6Ee4eC4D2b} & 2 & 0.33333333\\
+4 & \texttt{8aEaD0Beb3D98E2Ef56F} & 2 & 0.33333333\\
+5 & \texttt{4E0f8DAA7e83DF9fCCC6} & 3 & 0.24897091\\
+106 & \texttt{b5CBd69d1b57ced4b5Da} & 13 & 1.00000000\\
+107 & \texttt{Dfe52fe00DaA8f022BE5} & 14 & 1.00000000\\
+108 & \texttt{da7dF92cBf3A49e92925} & 15 & 1.00000000\\
+109 & \texttt{45ecb1aE6F780d8CA43D} & 16 & 1.00000000\\
+110 & \texttt{EdbC23ffEb54BE3cBeFA} & 17 & 1.00000000\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{center}\small MC4 on per-answer leximin rankings.\end{center}
+MC4 on arithmetic-mean and leximin rankings selects
+\texttt{67bb17FCa2b85Cfb30b7}. On geometric-mean rankings it instead
+selects \texttt{0B117ca4D26E9f6bD3C9}. This is not the model with the
+largest mean geometric score: MC4 aggregates pairwise majority
+preferences rather than score magnitudes. The many zero geometric
+scores also make alphabetical tie-breaking influential. For this reason,
+the MC4 output should be interpreted with its stated tie convention,
+not as a replacement for top-question accuracy.
+
+\section{Online experimentation}
+\subsection*{1. Benefits, harms, and their distribution}
+\textbf{(a) Changing the response font.}
+A more readable font could reduce reading effort, improve access, and
+help users obtain answers faster. Risks include eyestrain, lower
+comprehension, layout problems, or incompatibility with particular scripts
+and devices. Less reading time alone is ambiguous: it may mean efficient
+reading or giving up. I would pair it with comprehension, task completion,
+and accessibility feedback.
+
+Benefits and burdens may differ for users with low vision or dyslexia,
+older users, users reading in a second language, and users of small screens
+or non-Latin scripts. Random assignment distributes treatment chances,
+but not necessarily impacts fairly. Preserve adjustable font settings,
+test accessible alternatives first, and monitor these groups so that an
+overall time reduction does not conceal a subgroup usability loss.
+
+\textbf{(b) Testing abandonment after misinformation.}
+Potential benefits include learning whether users recognize false claims,
+whether abandonment is a useful warning signal, and how to improve error
+recovery. Potential harms include false beliefs, harmful decisions,
+propagation of false claims, loss of trust, and leaving without receiving
+needed help. Abandonment is not proof of detection: users may leave after
+believing the misinformation, and continued dialogue may reflect correction.
+
+Users with less domain knowledge, limited access to verification, or
+urgent high-stakes questions could bear disproportionate harms. Other
+people may also be affected by decisions based on the false answer.
+Deliberately inserting misinformation into ordinary live conversations
+would be difficult to justify under beneficence. I would first study
+naturally occurring errors without introducing new ones, and use a
+consented, low-stakes sandbox for controlled testing, with prompt
+correction and debriefing. Recruitment should distribute burdens fairly
+and avoid concentrating risk on less knowledgeable users.
+
+\textbf{(c) Testing whether pessimism is contagious.}
+Understanding possible emotional spillovers could support safer response
+styles and identify harmful patterns. However, inducing pessimistic
+responses may worsen mood, reinforce hopeless interpretations, damage
+trust, or affect users beyond the current session. The classifier may
+misread sarcasm, cultural expression, or legitimate concern; later topic
+choice is an imperfect proxy for a person's emotional state.
+
+Users experiencing distress, younger users, and people relying heavily
+on the chatbot may face greater burdens, while language or dialect groups
+misclassified by the detector may be exposed unevenly. I would not begin
+with unconsented live induction. Start with offline analysis and then,
+only if justified by independent review, a narrowly scoped, consented,
+low-intensity study with screening, withdrawal, monitoring, and stopping
+rules. Compare safe supportive styles rather than deliberately harmful
+responses, and do not infer permission to impose harm from potential
+scientific value or participant consent alone.
+
+\subsection*{2. Respect for persons and the onboarding notice}
+An onboarding notice provides useful general transparency: users learn
+that the product changes and that some interactions may contribute to
+evaluation. For a genuinely low-risk font test within a clearly described
+scope, layered notice and an accessible opt-out may be proportionate; the
+precise font assignment need not always be revealed in advance.
+
+The proposed notice is insufficient as blanket informed consent. It does
+not describe specific procedures, foreseeable risks, sensitive data use,
+duration, alternatives, or how to refuse or withdraw. Users may also
+forget a one-time notice or feel participation is required to access the
+service. Clear ongoing information, meaningful choice, and additional
+protection for people with limited decision-making capacity are needed.
+
+The answer therefore changes across the experiments: (a) can often fit
+a narrow low-risk product-testing scope, provided accessibility is
+protected; (b) involves deception and false beliefs; and (c) intentionally
+tests emotional influence and future-session effects. The latter two
+require much more specific consent and independent scrutiny, or a safer
+study design. Where limited disclosure is methodologically necessary,
+any exception needs a justified review process, minimized risk, and
+appropriate debriefing; a general onboarding sentence cannot authorize it.
+
+\subsection*{3. Sufficiency and limits of general notification}
+This question repeats the onboarding scenario in Q2. General notification
+is sufficient to communicate that experimentation occurs; it may support
+routine changes within an understandable, low-risk scope. It is not
+sufficient to authorize every future experiment, every reuse of data, or
+deception and emotional manipulation. Product-team flexibility should be
+bounded by disclosed study categories and risk levels, with renewed notice
+and consent when the scope changes. An opt-out and understandable data
+controls make the notice more meaningful but do not by themselves make
+an otherwise harmful experiment acceptable.
+
+\subsection*{4. Advice for explore/exploit response selection}
+Treat every exploratory response as an experimental intervention with
+possible user consequences. Maximizing dialogue length is particularly
+misaligned with a question-answering product: longer conversations can
+result from confusion, repeated corrections, withholding a direct answer,
+or emotional dependence, while a short conversation may solve the task.
+I would use task resolution, factual accuracy, and user-reported usefulness
+as primary outcomes, with dialogue length only a diagnostic signal.
+
+Restrict both exploration and exploitation to a vetted set of responses;
+retain factuality and policy checks and avoid exploratory variants that
+introduce misinformation or distress. Set limits on exploration probability
+and cumulative exposure per user, with stricter treatment of sensitive
+contexts. Monitor harms and benefits by language, access needs, expertise,
+and relevant task groups; audit cumulative burdens rather than assuming
+equal randomization produces justice.
+
+Provide risk-appropriate notice, choice, and withdrawal, and require
+additional review for materially different interventions. Log context,
+eligible actions, selection probabilities, policy version, and outcomes
+so adaptive feedback can be audited and analyzed with methods that account
+for unequal selection. Prespecify evaluation windows and stopping rules,
+monitor delayed and cross-session effects, and retain a safe baseline and
+rollback mechanism. Adaptive selection does not remove the obligations
+of beneficence, justice, and respect for persons.
+
+\section*{Reproducibility}
+All numerical tables and boxplots are generated by
+\texttt{analyze\_hw4.py}. Full per-answer rankings, model aggregates,
+Borda totals, MC4 layers, project statistics, group summaries, and input
+SHA-256 hashes are included in \texttt{results/}. The submitted
+\texttt{hw4\_solution.tex} embeds all tables and plot coordinates, so it
+can be compiled independently of the data and analysis script.
+
+\begin{thebibliography}{9}
+\bibitem{dwork}
+Cynthia Dwork, Ravi Kumar, Moni Naor, and D.~Sivakumar.
+Rank aggregation methods for the web.
+In \emph{Proceedings of WWW '01}, pp.~613--622, 2001.
+Sections 2.2.2 and 4.3.
+\url{https://www.wisdom.weizmann.ac.il/~naor/PAPERS/rank_www10.html}
+\end{thebibliography}
+\end{document}
+% All five requested IDs, including the corrected ID 315, are reported.

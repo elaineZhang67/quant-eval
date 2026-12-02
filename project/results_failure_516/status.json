@@ -1,0 +1,37 @@
+{
+  "S0": {
+    "valid_predictions": 516,
+    "expected": 516,
+    "complete": true
+  },
+  "constant_0.5": {
+    "valid_predictions": 516,
+    "expected": 516,
+    "complete": true
+  },
+  "S1": {
+    "valid_predictions": 0,
+    "expected": 516,
+    "complete": false
+  },
+  "S2": {
+    "valid_predictions": 0,
+    "expected": 516,
+    "complete": false
+  },
+  "S3": {
+    "valid_predictions": 0,
+    "expected": 516,
+    "complete": false
+  },
+  "S4": {
+    "valid_predictions": 0,
+    "expected": 516,
+    "complete": false
+  },
+  "S5": {
+    "valid_predictions": 0,
+    "expected": 516,
+    "complete": false
+  }
+}

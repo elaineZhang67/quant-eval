@@ -1,0 +1,593 @@
+\documentclass[11pt]{article}
+
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,array,enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{listings}
+
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!60!black}
+\setlist{itemsep=0.35em,topsep=0.35em}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\X}{\mathcal{X}}
+\newcommand{\Y}{\mathcal{Y}}
+\newcommand{\todo}[1]{\textcolor{red!70!black}{\textbf{TODO: #1}}}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  frame=single,
+  columns=fullflexible,
+  showstringspaces=false,
+  keywordstyle=\color{blue!60!black},
+  commentstyle=\color{green!40!black}
+}
+
+\title{11-801: Quantitative Evaluation\\Homework 1}
+\author{Elaine Zhang, elainez}
+\date{September 11, 2026}
+
+\begin{document}
+\maketitle
+
+\section{Project}
+
+This project asks how reliably an LLM can evaluate two candidate responses.
+The central concern is not only whether the judge chooses the correct response,
+but also whether it makes the same judgment when the presentation order is
+reversed.
+
+\begin{enumerate}[label=\arabic*.]
+\item \textbf{Context space.}
+I propose a metaevaluation of LLM-as-a-Judge for pairwise response comparison.
+In other words, the systems being evaluated are themselves evaluators: each
+system reads a question, two proposed answers, and a rubric, and then decides
+which answer is better.
+Let $\Sigma$ be a text-token alphabet, $\mathcal{T}=\Sigma^*$, and let
+$\mathcal{R}$ be the set of rubric specifications.  A context is
+\[
+  x=(q,r_A,r_B,\rho)\in
+  \X\subseteq \mathcal{T}\times\mathcal{T}\times\mathcal{T}\times\mathcal{R},
+\]
+where $q$ is a user question, $r_A$ and $r_B$ are two candidate responses,
+and $\rho$ is a task-specific rubric.  I will use only examples for which the
+benchmark provides a gold preference based on objective correctness.  To
+measure position effects, each example will also be evaluated after swapping
+$r_A$ and $r_B$.  This swap keeps the content fixed, so a changed judgment is
+evidence that response position affected the judge.
+
+\item \textbf{Decision space.}
+The judge returns
+\[
+  y=(\hat z,c,e)\in
+  \Y=\{A,B,T\}\times[0,1]\times\mathcal{T},
+\]
+where $\hat z$ is the preferred response (or tie), $c$ is optional confidence,
+and $e$ is a textual explanation.  The primary metric uses only $\hat z$.
+Outputs that cannot be parsed into $\{A,B,T\}$ are mapped to a separate
+invalid-output event and scored as incorrect.  Thus confidence and explanation
+may be useful for later analysis, but they do not directly determine whether a
+judgment is counted as correct.
+
+\item \textbf{Construct.}
+The intended construct is \emph{judgment quality}: the judge's ability to
+identify which response better satisfies the rubric and is objectively
+correct.  The construct is therefore broader than simple agreement with a
+label: a high-quality judge should respond to correctness and the rubric, not
+to irrelevant cues such as which answer appears first or which answer is
+longer.  This matters because model developers use automated judges to select
+systems, tune prompts, and accept or reject model changes at a scale where
+human review is expensive.  A judge that is sensitive to response order or to
+superficial style can reverse a system comparison even when neither candidate
+response changes.  Prior work reports that strong LLM judges can agree well
+with humans, while also documenting position, verbosity, and self-enhancement
+biases \cite{zheng2023judging}.
+
+\item \textbf{Existing metrics.}
+For examples $i=1,\ldots,n$, let $z_i\in\{A,B,T\}$ be the gold label and
+$\hat z_i$ the judge decision.  Several existing metrics capture different
+parts of performance.  Ordinary accuracy measures the fraction of individual
+decisions that exactly match the gold label:
+\[
+  \operatorname{Acc}=\frac{1}{n}\sum_{i=1}^n
+  \mathbf{1}[\hat z_i=z_i],
+\]
+If the three labels are imbalanced, accuracy may be dominated by the most
+common label.  Macro-averaged recall, also called balanced accuracy, instead
+computes recall separately for each label and gives all three labels equal
+weight:
+\[
+  \operatorname{BAcc}=\frac{1}{3}\sum_{k\in\{A,B,T\}}
+  \frac{\sum_i\mathbf{1}[z_i=k\wedge\hat z_i=k]}
+       {\sum_i\mathbf{1}[z_i=k]},
+\]
+Cohen's kappa further adjusts observed agreement for agreement that would be
+expected from the gold and predicted label frequencies:
+\[
+  \kappa=\frac{p_o-p_e}{1-p_e},\qquad
+  p_o=\operatorname{Acc},\quad
+  p_e=\sum_k \hat p_k p_k,
+\]
+where $p_k$ and $\hat p_k$ are the gold and predicted class proportions.
+Here $\kappa=1$ indicates perfect agreement, while $\kappa=0$ indicates the
+agreement expected from the marginal label distributions.  At the system
+level, the goal may instead be to reproduce a ranking of several candidate
+systems.  Spearman correlation measures how closely the judge ranking matches
+the human ranking:
+\[
+  \rho_S=1-\frac{6\sum_{j=1}^m d_j^2}{m(m^2-1)},
+\]
+where $d_j$ is the difference between the human and judge rank of system $j$
+(assuming no ties).  G-Eval similarly evaluates LLM-based scores by their
+correlation with human ratings \cite{liu2023geval}.
+
+\item \textbf{Metric of study.}
+I will focus on a position-robust pairwise accuracy.  Let $\hat z_i^{AB}$ be
+the decision in the original order and let $s(\hat z_i^{BA})$ map the decision
+after swapping the responses back to the original labels, with
+$s(A)=B$, $s(B)=A$, and $s(T)=T$.  Define
+\[
+  \operatorname{PRA}=
+  \frac{1}{n}\sum_{i=1}^n
+  \mathbf{1}[\hat z_i^{AB}=z_i]
+  \mathbf{1}[s(\hat z_i^{BA})=z_i].
+\]
+The product of the two indicator functions equals one only if both judgments
+are correct after their labels are expressed in the original order.  Therefore,
+unlike ordinary accuracy, PRA gives credit only when a judge is both correct
+and invariant to response order.  For example, if response $A$ is truly better,
+the judge must select $A$ in the original ordering and $B$ after the responses
+are swapped.  I will report ordinary accuracy and swap consistency as
+diagnostics so that the source of any PRA difference is clear.
+
+\item \textbf{Dataset.}
+I plan to use JudgeBench \cite{tan2024judgebench}, a public benchmark of
+challenging response pairs with correctness-oriented gold preferences.  The
+data are available from the authors' repository at
+\url{https://huggingface.co/datasets/ScalerLab/JudgeBench}.  The released test
+examples provide a fixed evaluation set; I will record the exact dataset
+revision and avoid prompt tuning on this test split.  These choices reduce the
+risk of adapting the judge or prompt to the same examples used for final
+evaluation.
+
+\item \textbf{Systems.}
+I will compare at least three locally runnable instruction-tuned judges:
+Llama-3.1-8B-Instruct, Qwen2.5-7B-Instruct, and Mistral-7B-Instruct-v0.3.
+All judges will receive the same rubric and output schema and will be decoded
+greedily so that sampling randomness does not obscure differences among
+systems.  The design is paired: every judge receives the same items in both
+response orders.  Because comparisons are made on matched items, I can use
+item-level bootstrap confidence intervals and paired significance tests.
+
+\item \textbf{Other comments.}
+The study will predeclare parsing rules, prompt templates, random seeds, and
+the treatment of ties and invalid outputs.  Results will be stratified by task
+type and by gold-label class.  Because JudgeBench emphasizes objective
+correctness, conclusions will be limited to that construct rather than being
+generalized to all notions of response quality.  In particular, the study will
+not establish that a judge can reliably assess subjective qualities such as
+creativity, tone, or personal preference.
+\end{enumerate}
+
+\section{Toxicity prediction}
+
+For a fixed context $x$, write its gold toxicity label as
+$k=y^*(x)\in\{0,1,2,3,4,5\}$.  If a system predicts $y$, its squared-error
+loss is
+\[
+  \mu_{\mathrm{SE}}(y,k)=(y-k)^2.
+\]
+Each part asks three related questions.  First, what are the smallest and
+largest possible losses?  Second, how many distinct loss values can occur?
+Third, if two predictions $y$ and $y'$ are sampled independently, how often do
+they receive exactly the same loss?  The answers change as the decision space
+becomes more discrete.
+
+\begin{enumerate}[label=\arabic*.]
+\item \textbf{Unrestricted real predictions, $\Y=\R$.}
+  \begin{enumerate}[label=(\alph*)]
+  \item For a fixed context, $k$ is fixed but $y$ may be any real number.
+  The loss is always nonnegative, and it equals zero when the prediction is
+  perfect, $y=k$.  There is no finite upper bound: as $y$ moves farther from
+  $k$, $(y-k)^2$ can become arbitrarily large.  Therefore,
+  \[
+    \boxed{\mu_{\mathrm{SE}}\in[0,\infty)}.
+  \]
+  The same bounds hold over all contexts.
+
+  \item As $y$ varies continuously, $(y-k)^2$ takes every value in
+  $[0,\infty)$.  This interval is uncountable.  Thus there are uncountably many
+  possible metric values for a fixed context, and therefore also uncountably
+  many possible values over all contexts.
+
+  \item A tie means that the two systems are equally far from the gold label:
+  \[
+    (y-k)^2=(y'-k)^2.
+  \]
+  Taking square roots in terms of absolute distance gives
+  $|y-k|=|y'-k|$.  Hence either
+  \[
+    y=y' \qquad\text{or}\qquad y+y'=2k.
+  \]
+  Geometrically, these conditions form two lines in the two-dimensional
+  $(y,y')$ sample space.  A pair of independent draws from a continuous
+  distribution lands on either exact line with probability zero.  Therefore,
+  \[
+    \boxed{\Pr(\text{tie}\mid k)=0.}
+  \]
+  \end{enumerate}
+
+\item \textbf{Bounded real predictions, $\Y=[0,5]$.}
+  \begin{enumerate}[label=(\alph*)]
+  \item The smallest loss is again zero, attained at $y=k$.  The largest loss
+  occurs at whichever endpoint, $0$ or $5$, is farther from $k$.  Define
+  \[
+    M_k=\max\{k,5-k\}.
+  \]
+  The largest distance is $M_k$, so the range for a fixed context is
+  \[
+    \boxed{[0,M_k^2]}.
+  \]
+  For example, if $k=2$, the farthest endpoint is $5$, so the largest loss is
+  $(5-2)^2=9$.  Over all possible labels, the greatest distance is $5$, which
+  occurs between labels $0$ and $5$.  Thus the overall range is
+  \[
+    \boxed{[0,25]}.
+  \]
+
+  \item Although predictions are now bounded, they are still real-valued.
+  Consequently, each interval $[0,M_k^2]$ contains uncountably many distinct
+  loss values.  The set of values over all contexts is also uncountable.
+
+  \item The algebraic conditions for a tie are unchanged:
+  $y=y'$ or $y+y'=2k$.  These are still probability-zero events for two
+  independent uniform draws from $[0,5]$.  Therefore,
+  \[
+    \boxed{\Pr(\text{tie}\mid k)=0.}
+  \]
+  \end{enumerate}
+
+\item \textbf{Six-level predictions, $\Y=\{0,1,2,3,4,5\}$.}
+  \begin{enumerate}[label=(\alph*)]
+  \item The minimum is zero because the system may predict $y=k$.  As in the
+  bounded-real case, the farthest legal prediction is an endpoint, so the
+  maximum loss for label $k$ is $M_k^2$, where
+  $M_k=\max\{k,5-k\}$.  Hence the fixed-context bounds are
+  \[
+    \boxed{0\leq \mu_{\mathrm{SE}}\leq M_k^2}.
+  \]
+  Across all contexts, the smallest and largest possible values are
+  \[
+    \boxed{0\leq \mu_{\mathrm{SE}}\leq25}.
+  \]
+
+  \item With integer predictions, the possible absolute errors are
+  $0,1,\ldots,M_k$.  Squaring them gives
+  \[
+    \{0^2,1^2,\ldots,M_k^2\},
+  \]
+  so a fixed context has $M_k+1$ distinct metric values.  Across all labels,
+  the complete set is
+  \[
+    \boxed{\{0,1,4,9,16,25\}},
+  \]
+  which contains six values.
+
+  \item Now ties have positive probability because the predictions are
+  discrete.  Two decisions tie whenever they are the same distance $d$ from
+  $k$.  Let
+  \[
+    n_{k,d}=|\{y\in\Y:|y-k|=d\}|
+  \]
+  be the number of predictions at distance $d$ from $k$.  Since there are
+  $6^2=36$ equally likely ordered pairs $(y,y')$, the tie probability is
+  \[
+    \Pr(\text{tie}\mid k)=\frac{1}{36}\sum_{d=0}^{M_k}n_{k,d}^2.
+  \]
+  For example, when $k=2$, the numbers of predictions at distances
+  $d=0,1,2,3$ are $1,2,2,1$.  Therefore,
+  \[
+    \Pr(\text{tie}\mid k=2)
+    =\frac{1^2+2^2+2^2+1^2}{36}
+    =\frac{5}{18}.
+  \]
+  Repeating this count for each gold label gives
+  \[
+  \begin{array}{c|cccccc}
+  k&0&1&2&3&4&5\\\hline
+  \Pr(\text{tie}\mid k)&1/6&2/9&5/18&5/18&2/9&1/6
+  \end{array}
+  \]
+  The probability depends on the fixed context through its gold label.
+  \end{enumerate}
+
+\item \textbf{Binary predictions and binary remapping.}
+Let $\tilde k=0$ for $k\in\{0,1,2\}$ and $\tilde k=1$ for
+$k\in\{3,4,5\}$.
+  \begin{enumerate}[label=(\alph*)]
+  \item After remapping, both the prediction and gold label lie in
+  $\{0,1\}$.  A correct prediction has squared error $0$, while an incorrect
+  prediction has squared error $1$.  Therefore, for a fixed context and over
+  all contexts,
+  \[
+    \boxed{0\leq\mu_{\mathrm{SE}}\leq1}.
+  \]
+
+  \item The only possible values are
+  \[
+    \boxed{\{0,1\}},
+  \]
+  so there are exactly two distinct possible metric values.
+
+  \item For a fixed binary gold label, the two systems receive the same loss
+  exactly when their predictions are equal.  Under independent uniform
+  sampling, both predict $0$ with probability $(1/2)^2$ and both predict $1$
+  with probability $(1/2)^2$.  Hence
+  \[
+    \boxed{\Pr(\text{tie})
+    =\Pr(y=y')
+    =\left(\frac12\right)^2+\left(\frac12\right)^2
+    =\frac12.}
+  \]
+  \end{enumerate}
+
+\item The main tradeoff is between \emph{resolution} and \emph{meaningful
+bounds}.  Continuous decision spaces distinguish systems finely and produce
+ties with probability zero.  The six-level space loses some resolution and
+therefore has a positive tie probability.  Binary decisions lose even more
+information: they discard the difference between toxicity levels within each
+class and cause a tie half of the time.
+
+The unrestricted real space has high resolution, but it allows predictions
+such as $-100$ or $200$, which do not have a meaningful interpretation on a
+$0$--$5$ toxicity scale.  I therefore recommend
+\[
+  \boxed{\Y=[0,5]}.
+\]
+This space preserves the meaning of the original scale, keeps the loss bounded,
+and still provides continuous resolution.  In practice, I would also evaluate
+calibration: numerical precision is useful only if predicted values correspond
+reliably to actual toxicity levels.
+\end{enumerate}
+
+\section{Criterion validity}
+
+Criterion validity asks whether a measured preference ordering agrees with a
+target ordering that is treated as the criterion.  Here, $\Delta_a$ and
+$\Delta_b$ produce two measured rankings.  A metric has stronger criterion
+validity when the ordering it produces agrees more closely with the target
+ranking across the relevant contexts.
+
+For context $x$, let $\pi_x^*$ be the target ranking and $\pi_x^m$ be the
+ranking induced by measured preference $m\in\{a,b\}$.  For a feasible category
+set $S_x$, define pairwise agreement and Kendall's $\tau$ by
+\[
+ A_x(m;S_x)=\frac{1}{\binom{|S_x|}{2}}
+ \sum_{\{i,j\}\subset S_x}
+ \mathbf{1}\!\left[
+ (\pi_x^*(i)-\pi_x^*(j))(\pi_x^m(i)-\pi_x^m(j))>0
+  \right].
+\]
+Here smaller rank means more preferred.  With complete rankings and no ties,
+the indicator contributes one when categories $i$ and $j$ appear in the same
+relative order in the target and measured rankings.  Thus $A_x$ is the
+proportion of category pairs ordered correctly.  I define criterion validity as
+the mean pairwise agreement
+\[
+  \operatorname{CV}(m;C)=\frac{1}{|C|}\sum_{x\in C}A_x(m;S_x).
+\]
+Thus, $\operatorname{CV}=1$ means complete agreement with the target.  For
+reference, with strict rankings and no ties, the equivalent Kendall rank
+correlation is $\tau=2\operatorname{CV}-1$.
+
+\begin{enumerate}[label=\arabic*.]
+\item To evaluate the metrics on the full population, include every context
+and compare all 20 categories.  That is, take $C=\X$ and
+$S_x=\{1,\ldots,20\}$:
+\[
+  \begin{aligned}
+  \operatorname{CV}(\Delta_a)&=\frac{128751}{190000}
+    =\boxed{0.677637},\\
+  \operatorname{CV}(\Delta_b)&=\frac{143561}{190000}
+    =\boxed{0.755584}.
+  \end{aligned}
+\]
+Thus, $\Delta_b$ has greater criterion validity on the unrestricted
+population of phrases and decisions.
+
+\item To determine whether validity changes for a linguistically restricted
+population, retain only contexts beginning with ``the.''  Formally, take
+$C=\{x\in\X:x\text{ begins with ``the''}\}$ and again use all 20 categories:
+\[
+  \begin{aligned}
+  \operatorname{CV}_{\mathrm{the}}(\Delta_a)&=\frac{18846}{19000}
+    =\boxed{0.991895},\\
+  \operatorname{CV}_{\mathrm{the}}(\Delta_b)&=\frac{14287}{19000}
+    =\boxed{0.751947}.
+  \end{aligned}
+\]
+On this restricted population of 100 phrases, $\Delta_a$ is substantially
+more valid.  For example, on ``the rest of the day,'' $\Delta_a$ reproduces
+the complete target ranking, whereas $\Delta_b$ has pairwise validity
+$0.731579$.
+
+\item If the systems being compared only make decisions among the target's
+top three categories, disagreements involving the other 17 categories are no
+longer relevant.  Therefore, for each context use
+$S_x=\{\pi_x^*(1),\pi_x^*(2),\pi_x^*(3)\}$:
+\[
+  \begin{aligned}
+  \operatorname{CV}_{\mathrm{top3}}(\Delta_a)&=\frac{3000}{3000}
+    =\boxed{1.000000},\\
+  \operatorname{CV}_{\mathrm{top3}}(\Delta_b)&=\frac{1994}{3000}
+    =\boxed{0.664667}.
+  \end{aligned}
+\]
+Thus, $\Delta_a$ is perfect on every pairwise comparison that can affect a
+top-three decision.  For ``in such a way as,'' the target top three are
+$[10,12,15]$.  Restricted to these categories, $\Delta_a$ keeps
+$[10,12,15]$, while $\Delta_b$ gives $[10,15,12]$.
+
+\item The appropriate metric depends on the intended deployment population.
+I would adopt $\Delta_b$ for a general-purpose application in which phrases
+need not begin with ``the'' and a system may select any of the 20 categories.
+Its overall validity is approximately $7.79$ percentage points higher.  For
+example, on ``it was one of those,'' $\Delta_b$ exactly reproduces the target
+ranking, whereas $\Delta_a$ has validity $0.578947$.
+
+I would adopt $\Delta_a$ when inputs are restricted to phrases beginning with
+``the,'' or when systems are guaranteed to select among the target top three.
+It is much more valid in both restricted settings, even though it is weaker on
+the unrestricted domain.  If the deployment distribution changes, validity
+should be recomputed using contexts and decisions representative of the new
+use case.
+\end{enumerate}
+
+Assuming each TSV row contains a context followed by its 20 category labels in
+descending preference order, the following script performs the calculation.
+The function \texttt{tau} checks every unordered pair of relevant categories,
+counts how many pairs have the same order in the target and measured rankings,
+and returns both Kendall's $\tau$ and raw agreement.  The function
+\texttt{report} then averages these values across contexts.
+
+\begin{lstlisting}[language=Python]
+import csv
+from pathlib import Path
+
+def load(path):
+    out = {}
+    with Path(path).open(newline="", encoding="utf-8") as f:
+        for row in csv.reader(f, delimiter="\t"):
+            if not row:
+                continue
+            context, *ranking = row
+            if len(ranking) != 20:
+                raise ValueError(f"{path}: expected 20 labels for {context!r}")
+            out[context] = [int(v) for v in ranking]
+    return out
+
+def tau(target, measured, subset=None):
+    subset = set(target if subset is None else subset)
+    tr = {label: rank for rank, label in enumerate(target)}
+    mr = {label: rank for rank, label in enumerate(measured)}
+    labels = sorted(subset)
+    agree = total = 0
+    for p, i in enumerate(labels):
+        for j in labels[p + 1:]:
+            agree += ((tr[i] - tr[j]) * (mr[i] - mr[j]) > 0)
+            total += 1
+    agreement = agree / total
+    return 2 * agreement - 1, agreement
+
+target = load("target.tsv")
+metrics = {"a": load("preference_a.tsv"),
+           "b": load("preference_b.tsv")}
+
+def report(contexts, top3=False):
+    for name, measured in metrics.items():
+        values = []
+        for x in contexts:
+            subset = target[x][:3] if top3 else None
+            values.append(tau(target[x], measured[x], subset))
+        mean_tau = sum(v[0] for v in values) / len(values)
+        mean_agree = sum(v[1] for v in values) / len(values)
+        print(name, "tau=", mean_tau, "agreement=", mean_agree)
+
+contexts = sorted(set(target) & set(metrics["a"]) & set(metrics["b"]))
+report(contexts)
+report([x for x in contexts if x.lower().startswith("the")])
+report(contexts, top3=True)
+\end{lstlisting}
+
+\section{Modern phrenology}
+
+The central mistake in ``modern phrenology'' is treating an observable proxy as
+if it were the psychological construct itself.  For example, a dataset label
+may be correlated with a mental state without directly measuring that state.
+A model trained on the dataset could instead learn annotator stereotypes,
+demographic correlations, recording conditions, or the effects of earlier
+institutional decisions.  It could consequently achieve high test accuracy
+for the wrong reason.
+
+This distinction matters because predictive accuracy alone establishes neither
+a causal connection nor construct validity.  Before deployment, researchers
+should answer three basic questions:
+\begin{enumerate}[label=(\arabic*)]
+  \item What is the underlying construct, and what interpretation of the model
+  score is being claimed?
+  \item Why should the available observations measure that construct rather
+  than a convenient proxy or confounder?
+  \item For which population, setting, and decision is that interpretation
+  supported?
+\end{enumerate}
+This follows the classic view that an unobservable construct must be situated
+in a network of theoretically expected relationships
+\cite{cronbach1955construct}.  In machine learning, an explicit measurement
+model also helps reveal how poor operationalization can produce fairness harms
+\cite{jacobs2021measurement}.
+
+No single test can answer all three questions.  A responsible evaluation should
+combine several kinds of evidence:
+\begin{itemize}
+  \item domain experts should review whether the items adequately represent the
+  intended construct;
+  \item scores should converge with credible independent measures but remain
+  distinguishable from unrelated constructs;
+  \item reliability should be checked across raters, times, and settings;
+  \item results should be replicated on preregistered, out-of-sample data;
+  \item errors should be examined across demographic subgroups and their
+  intersections; and
+  \item the model should be stress-tested for plausible confounders and
+  distribution shifts.
+\end{itemize}
+
+The study should document its population, labeling process, uncertainty,
+limitations, and permissible uses.  People affected by the system should help
+define what is measured and which errors are unacceptable.  For high-stakes
+psychological inferences, the burden of proof should be especially high.  If
+there is no defensible causal or measurement theory, no evidence of
+generalization to the intended population, or no advantage over a less
+intrusive measure, the responsible choice is not to deploy the system.
+
+Finally, validation is not a one-time property of a model.  Evidence supports a
+particular interpretation and use under particular conditions.  Those
+conditions may change, so deployment requires ongoing audits as well as a way
+for affected people to contest decisions.
+
+\begin{thebibliography}{9}
+
+\bibitem{cronbach1955construct}
+Lee J. Cronbach and Paul E. Meehl.
+\newblock Construct validity in psychological tests.
+\newblock \emph{Psychological Bulletin}, 52(4):281--302, 1955.
+\newblock \url{https://doi.org/10.1037/h0040957}.
+
+\bibitem{jacobs2021measurement}
+Abigail Z. Jacobs and Hanna Wallach.
+\newblock Measurement and fairness.
+\newblock In \emph{Proceedings of the 2021 ACM Conference on Fairness,
+Accountability, and Transparency}, pages 375--385, 2021.
+\newblock \url{https://doi.org/10.1145/3442188.3445901}.
+
+\bibitem{liu2023geval}
+Yang Liu, Dan Iter, Yichong Xu, Shuohang Wang, Ruochen Xu, and Chenguang Zhu.
+\newblock G-Eval: NLG evaluation using GPT-4 with better human alignment.
+\newblock In \emph{Proceedings of EMNLP}, 2023.
+\newblock \url{https://aclanthology.org/2023.emnlp-main.153/}.
+
+\bibitem{tan2024judgebench}
+Sijun Tan, Siyuan Zhuang, Kyle Montgomery, William Y. Tang, Alejandro Cuadron,
+Chenguang Wang, Raluca Ada Popa, and Ion Stoica.
+\newblock JudgeBench: A benchmark for evaluating LLM-based judges.
+\newblock arXiv:2410.12784, 2024.
+\newblock \url{https://arxiv.org/abs/2410.12784}.
+
+\bibitem{zheng2023judging}
+Lianmin Zheng, Wei-Lin Chiang, Ying Sheng, et al.
+\newblock Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena.
+\newblock In \emph{Advances in Neural Information Processing Systems}, 2023.
+\newblock \url{https://arxiv.org/abs/2306.05685}.
+
+\end{thebibliography}
+
+\end{document}

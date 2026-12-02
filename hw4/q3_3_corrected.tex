@@ -1,0 +1,234 @@
+% Requires \usepackage{amsmath,amssymb,booktabs} in the preamble.
+\subsection*{3. Leximin and Pareto domination}
+For each answer, I compare all 110 models using all ten metrics,
+with larger values treated as better.
+
+\textbf{Leximin.} Sort each model's metric values in ascending order.
+Compare the sorted vectors lexicographically: the model with the larger
+value at the first differing position wins. Identical sorted vectors tie.
+
+\textbf{Pareto domination.} Model $m$ dominates model $m'$ if it is
+at least as good on every metric and strictly better on at least one.
+Equal or incomparable vectors produce no win.
+
+For either comparison, the win rate is
+\[
+\operatorname{WinRate}_a(m)
+=\frac{\#\{m'\ne m:\ m\text{ wins over }m'\text{ on answer }a\}}{109}.
+\]
+I rank models by decreasing win rate and break equal win rates using
+case-sensitive alphabetical order of model names. Ties are resolved
+before rounding the displayed values. Following the TA's correction,
+I use answer ID 315 instead of 225. The following tables show the
+first five and last five models in each ranking.
+
+\paragraph{Answer ID 31.}
+\begin{center}
+\textbf{Leximin}\par\smallskip
+{\small
+\begin{tabular}{rlrr}
+\toprule
+Rank & Model & Wins & Win rate\\
+\midrule
+1 & \texttt{B89ED2fdb4Cadd0b22CD} & 109 & 1.000000\\
+2 & \texttt{d77ef5d880Aa9682FDAB} & 108 & 0.990826\\
+3 & \texttt{B14fDdfceCeF04d3dE4F} & 107 & 0.981651\\
+4 & \texttt{1fABFFC285C564DAaD5E} & 106 & 0.972477\\
+5 & \texttt{AbB1fadcdEc255a9a2A5} & 105 & 0.963303\\
+106 & \texttt{Ad550cbFF4Cc19fdFd4b} & 4 & 0.036697\\
+107 & \texttt{2E750bDAF17d0b707Ffd} & 3 & 0.027523\\
+108 & \texttt{262eCe85EBc50A60AFBa} & 2 & 0.018349\\
+109 & \texttt{56c7F4003fFfdB473Bb4} & 1 & 0.009174\\
+110 & \texttt{920a314FA0f9cb3bd0C6} & 0 & 0.000000\\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{center}
+\textbf{Pareto domination}\par\smallskip
+{\small
+\begin{tabular}{rlrr}
+\toprule
+Rank & Model & Wins & Win rate\\
+\midrule
+1 & \texttt{1fABFFC285C564DAaD5E} & 97 & 0.889908\\
+2 & \texttt{45caaaBFADC8b8c91Ebc} & 97 & 0.889908\\
+3 & \texttt{dA7bb64a98fbDBd3E624} & 96 & 0.880734\\
+4 & \texttt{B14fDdfceCeF04d3dE4F} & 94 & 0.862385\\
+5 & \texttt{d77ef5d880Aa9682FDAB} & 94 & 0.862385\\
+106 & \texttt{Ad550cbFF4Cc19fdFd4b} & 0 & 0.000000\\
+107 & \texttt{B04Ac7453e1096D1Bf9b} & 0 & 0.000000\\
+108 & \texttt{B9e240D3abc9d3a8Ef28} & 0 & 0.000000\\
+109 & \texttt{aAfaeBFdD5FDBa53E429} & 0 & 0.000000\\
+110 & \texttt{b3F387F35Df6cAc549B3} & 0 & 0.000000\\
+\bottomrule
+\end{tabular}}
+\end{center}
+
+\paragraph{Answer ID 63.}
+\begin{center}
+\textbf{Leximin}\par\smallskip
+{\small
+\begin{tabular}{rlrr}
+\toprule
+Rank & Model & Wins & Win rate\\
+\midrule
+1 & \texttt{A43c3BEb516e9ef1E6A6} & 108 & 0.990826\\
+2 & \texttt{eA915A62d4A61F7BB4EC} & 108 & 0.990826\\
+3 & \texttt{Aa70c81cABCFca3AbADf} & 107 & 0.981651\\
+4 & \texttt{B14fDdfceCeF04d3dE4F} & 106 & 0.972477\\
+5 & \texttt{dd8eCC8c8bDA5C162F2D} & 105 & 0.963303\\
+106 & \texttt{6963AD7CB936Ca2fc7A7} & 4 & 0.036697\\
+107 & \texttt{3FB8CA6EBFb3D4F7bdCB} & 3 & 0.027523\\
+108 & \texttt{Dfe52fe00DaA8f022BE5} & 2 & 0.018349\\
+109 & \texttt{B76F91AaaFFf3116379a} & 1 & 0.009174\\
+110 & \texttt{45ecb1aE6F780d8CA43D} & 0 & 0.000000\\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{center}
+\textbf{Pareto domination}\par\smallskip
+{\small
+\begin{tabular}{rlrr}
+\toprule
+Rank & Model & Wins & Win rate\\
+\midrule
+1 & \texttt{A43c3BEb516e9ef1E6A6} & 106 & 0.972477\\
+2 & \texttt{eA915A62d4A61F7BB4EC} & 106 & 0.972477\\
+3 & \texttt{Aa70c81cABCFca3AbADf} & 104 & 0.954128\\
+4 & \texttt{B14fDdfceCeF04d3dE4F} & 103 & 0.944954\\
+5 & \texttt{dd8eCC8c8bDA5C162F2D} & 103 & 0.944954\\
+106 & \texttt{EdbC23ffEb54BE3cBeFA} & 3 & 0.027523\\
+107 & \texttt{e0BbcF05cC4Dc9789B57} & 3 & 0.027523\\
+108 & \texttt{Dfe52fe00DaA8f022BE5} & 2 & 0.018349\\
+109 & \texttt{45ecb1aE6F780d8CA43D} & 0 & 0.000000\\
+110 & \texttt{B76F91AaaFFf3116379a} & 0 & 0.000000\\
+\bottomrule
+\end{tabular}}
+\end{center}
+
+\paragraph{Answer ID 67.}
+\begin{center}
+\textbf{Leximin}\par\smallskip
+{\small
+\begin{tabular}{rlrr}
+\toprule
+Rank & Model & Wins & Win rate\\
+\midrule
+1 & \texttt{B14fDdfceCeF04d3dE4F} & 109 & 1.000000\\
+2 & \texttt{67bb17FCa2b85Cfb30b7} & 108 & 0.990826\\
+3 & \texttt{8aEaD0Beb3D98E2Ef56F} & 107 & 0.981651\\
+4 & \texttt{BACfbDDF5c83adD741E0} & 106 & 0.972477\\
+5 & \texttt{831Acedf2a3544CeBcB5} & 105 & 0.963303\\
+106 & \texttt{05b9317Ba06fAbFaEC94} & 4 & 0.036697\\
+107 & \texttt{8Df3DF86a7c6C7c168fD} & 3 & 0.027523\\
+108 & \texttt{eba0E52fAdBf84b45f54} & 2 & 0.018349\\
+109 & \texttt{da7dF92cBf3A49e92925} & 1 & 0.009174\\
+110 & \texttt{45ecb1aE6F780d8CA43D} & 0 & 0.000000\\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{center}
+\textbf{Pareto domination}\par\smallskip
+{\small
+\begin{tabular}{rlrr}
+\toprule
+Rank & Model & Wins & Win rate\\
+\midrule
+1 & \texttt{7bF90bb7bb49cc81a28E} & 95 & 0.871560\\
+2 & \texttt{920a314FA0f9cb3bd0C6} & 93 & 0.853211\\
+3 & \texttt{1Fc59F0634A3Ba5E4C55} & 91 & 0.834862\\
+4 & \texttt{67bb17FCa2b85Cfb30b7} & 91 & 0.834862\\
+5 & \texttt{831Acedf2a3544CeBcB5} & 84 & 0.770642\\
+106 & \texttt{EdbC23ffEb54BE3cBeFA} & 4 & 0.036697\\
+107 & \texttt{8Df3DF86a7c6C7c168fD} & 1 & 0.009174\\
+108 & \texttt{da7dF92cBf3A49e92925} & 1 & 0.009174\\
+109 & \texttt{eba0E52fAdBf84b45f54} & 1 & 0.009174\\
+110 & \texttt{45ecb1aE6F780d8CA43D} & 0 & 0.000000\\
+\bottomrule
+\end{tabular}}
+\end{center}
+
+\paragraph{Answer ID 68.}
+\begin{center}
+\textbf{Leximin}\par\smallskip
+{\small
+\begin{tabular}{rlrr}
+\toprule
+Rank & Model & Wins & Win rate\\
+\midrule
+1 & \texttt{6Df6c89A59b39eCd661A} & 109 & 1.000000\\
+2 & \texttt{B89ED2fdb4Cadd0b22CD} & 108 & 0.990826\\
+3 & \texttt{5c2b9c1A248CD45b9aFc} & 107 & 0.981651\\
+4 & \texttt{ae43Fd1bd6Ebc09D735c} & 106 & 0.972477\\
+5 & \texttt{Aa84Ae188E9BBb66442d} & 104 & 0.954128\\
+106 & \texttt{b5CBd69d1b57ced4b5Da} & 4 & 0.036697\\
+107 & \texttt{179EAe41c8Db4a4F3b26} & 3 & 0.027523\\
+108 & \texttt{fF53C28EfA19f76b6ABa} & 2 & 0.018349\\
+109 & \texttt{AbB1fadcdEc255a9a2A5} & 0 & 0.000000\\
+110 & \texttt{EdbC23ffEb54BE3cBeFA} & 0 & 0.000000\\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{center}
+\textbf{Pareto domination}\par\smallskip
+{\small
+\begin{tabular}{rlrr}
+\toprule
+Rank & Model & Wins & Win rate\\
+\midrule
+1 & \texttt{5c2b9c1A248CD45b9aFc} & 105 & 0.963303\\
+2 & \texttt{Aa84Ae188E9BBb66442d} & 99 & 0.908257\\
+3 & \texttt{Ec812dC5AfEAE872Cbc3} & 99 & 0.908257\\
+4 & \texttt{b7A9F1C7ac8E58bd9880} & 99 & 0.908257\\
+5 & \texttt{6Df6c89A59b39eCd661A} & 95 & 0.871560\\
+106 & \texttt{b5CBd69d1b57ced4b5Da} & 2 & 0.018349\\
+107 & \texttt{eE7Fc7AFa0FABAa9b605} & 2 & 0.018349\\
+108 & \texttt{fF53C28EfA19f76b6ABa} & 2 & 0.018349\\
+109 & \texttt{AbB1fadcdEc255a9a2A5} & 0 & 0.000000\\
+110 & \texttt{EdbC23ffEb54BE3cBeFA} & 0 & 0.000000\\
+\bottomrule
+\end{tabular}}
+\end{center}
+
+\paragraph{Answer ID 315.}
+\begin{center}
+\textbf{Leximin}\par\smallskip
+{\small
+\begin{tabular}{rlrr}
+\toprule
+Rank & Model & Wins & Win rate\\
+\midrule
+1 & \texttt{7DdBaD6aEDeCCDD29C6a} & 109 & 1.000000\\
+2 & \texttt{cAD42C5fDDcd910C78aC} & 108 & 0.990826\\
+3 & \texttt{AbB1fadcdEc255a9a2A5} & 107 & 0.981651\\
+4 & \texttt{a4f3DC3CD80aDEa64171} & 106 & 0.972477\\
+5 & \texttt{eDDd6DbC7A995E0AeFB1} & 105 & 0.963303\\
+106 & \texttt{C501B7df01EEa76d49c8} & 4 & 0.036697\\
+107 & \texttt{Dfe52fe00DaA8f022BE5} & 3 & 0.027523\\
+108 & \texttt{b5CBd69d1b57ced4b5Da} & 2 & 0.018349\\
+109 & \texttt{45ecb1aE6F780d8CA43D} & 1 & 0.009174\\
+110 & \texttt{a7BaE0A6Eaeb2B0005eA} & 0 & 0.000000\\
+\bottomrule
+\end{tabular}}
+\end{center}
+\begin{center}
+\textbf{Pareto domination}\par\smallskip
+{\small
+\begin{tabular}{rlrr}
+\toprule
+Rank & Model & Wins & Win rate\\
+\midrule
+1 & \texttt{7DdBaD6aEDeCCDD29C6a} & 101 & 0.926606\\
+2 & \texttt{AbB1fadcdEc255a9a2A5} & 91 & 0.834862\\
+3 & \texttt{B0FeAb92fA6eb2121c5c} & 91 & 0.834862\\
+4 & \texttt{a4f3DC3CD80aDEa64171} & 87 & 0.798165\\
+5 & \texttt{eDDd6DbC7A995E0AeFB1} & 86 & 0.788991\\
+106 & \texttt{Dfe52fe00DaA8f022BE5} & 2 & 0.018349\\
+107 & \texttt{45ecb1aE6F780d8CA43D} & 1 & 0.009174\\
+108 & \texttt{EdbC23ffEb54BE3cBeFA} & 1 & 0.009174\\
+109 & \texttt{b5CBd69d1b57ced4b5Da} & 1 & 0.009174\\
+110 & \texttt{a7BaE0A6Eaeb2B0005eA} & 0 & 0.000000\\
+\bottomrule
+\end{tabular}}
+\end{center}
+

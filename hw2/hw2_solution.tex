@@ -1,0 +1,467 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=0.92in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,array,enumitem,microtype}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{fancyhdr,hyperref}
+\hypersetup{colorlinks=true,linkcolor=MidnightBlue,urlcolor=MidnightBlue}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+\setlength{\headheight}{14pt}
+\setlist{itemsep=0.3em,topsep=0.3em,leftmargin=*}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small 11-801: Quantitative Evaluation}
+\fancyhead[R]{\small Homework 2}
+\fancyfoot[C]{\thepage}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\pending}[1]{\begin{quote}\color{BrickRed}\textbf{Data required.} #1\end{quote}}
+\newcommand{\parttitle}[1]{\par\medskip\textbf{#1}\par}
+\title{\vspace{-1.5em}Homework 2\\[0.3em]\large Quantitative Evaluation}
+\author{Elaine Zhang \quad\texttt{elainez}}
+\date{September 2026}
+\begin{document}
+\maketitle\vspace{-2em}
+
+\section{Project}
+\textbf{Project setup.} Following my Homework 1 proposal, I study LLM judges
+using \emph{position-robust pairwise accuracy} (PRA). A context $x_i$ consists
+of a question, two candidate responses, a rubric, and an associated gold
+preference $z_i\in\{A,B,T\}$. For this metric, a system decision is a
+\emph{pair of judgments}, one for each presentation order. Write
+\[
+ u_{is}=\hat z^{AB}_{is},\qquad v_{is}=s(\hat z^{BA}_{is}),
+ \qquad s(A)=B,\ s(B)=A,\ s(T)=T.
+\]
+Thus both $u_{is}$ and $v_{is}$ refer to the original response identities.
+The per-context score and the mean for system $s$ are
+\[
+ p_{is}=\1[u_{is}=z_i]\1[v_{is}=z_i],\qquad
+ \operatorname{PRA}_s=\frac1N\sum_{i=1}^N p_{is}.
+\]
+An invalid judgment is incorrect and makes $p_{is}=0$.
+For empirical formulas below, assume $S\ge2$ systems each have one paired
+output on each of $N$ contexts.
+
+\parttitle{1. Boundedness}
+\textbf{(a) Theoretical bounds.} Since $p_{is}$ is a product of indicators,
+\[
+ \boxed{p_{is}\in\{0,1\},\qquad 0\le\operatorname{PRA}_s\le1.}
+\]
+Both endpoints are attainable: a system can be correct in both orders on
+all contexts, or fail in at least one order on every context. For a fixed
+sample of $N$ contexts the mean lies on the grid
+$\{0,1/N,\ldots,1\}$. These bounds require no context-specific information.
+
+\textbf{(b) Observed endpoint counts.} For each system, report separately
+\[
+ U_s=\sum_i\1[p_{is}=1],\qquad L_s=\sum_i\1[p_{is}=0]=N-U_s.
+\]
+If counting distinct contexts across systems, use
+\[
+ U_{\rm any}=\sum_i\1[\max_s p_{is}=1],\qquad
+ L_{\rm any}=\sum_i\1[\min_s p_{is}=0].
+\]
+A context can contribute to both counts when systems disagree. These
+context counts should not be confused with the $NS$ context--system scores.
+\pending{Actual paired judge outputs are needed to report $U_s,L_s$ and,
+if desired, $U_{\rm any},L_{\rm any}$. The Homework 1 criterion-validity TSV
+files are unrelated to this project's model outputs.}
+
+\parttitle{2. Score distributions}
+\textbf{(a) Scores over all observed contexts and decisions.} Pool the
+$NS$ values $p_{is}$. A histogram with bins centered on $0$ and $1$ has counts
+\[
+ H_0=\sum_{i,s}(1-p_{is}),\qquad H_1=\sum_{i,s}p_{is},
+ \qquad H_0+H_1=NS.
+\]
+Use horizontal axis ``Per-context PRA score'' and vertical axis ``Count.''
+This distribution uses observed system outputs, not hypothetical decisions.
+
+\textbf{(b) Mean score for each context.} First compute
+\[
+ \bar p_i=\frac1S\sum_{s=1}^S p_{is}.
+\]
+Then plot the $N$ values $\bar p_i$. For a fixed $S$, suitable bins are
+centered at $0,1/S,\ldots,1$; their counts sum to $N$. The horizontal axis
+is ``Mean PRA across systems for a context,'' and the vertical axis is
+``Count.'' This is different from a histogram of per-system means.
+\pending{Both requested histograms require the observed paired outputs;
+no numerical histogram is inferred from the theoretical score range.}
+
+\parttitle{3. Convergent validity}
+Alongside PRA, the proposal uses ordinary accuracy and swap consistency.
+To score the same paired decisions, define
+\[
+ a_{is}=\frac{\1[u_{is}=z_i]+\1[v_{is}=z_i]}2,
+ \qquad c_{is}=\1[u_{is}=v_{is}\in\{A,B,T\}].
+\]
+Here $a_{is}$ is accuracy averaged over both presentation orders and
+$c_{is}$ is consistency after mapping labels back. Two invalid outputs
+are not counted as consistent. The three metric pairs are
+$(p,a)$, $(p,c)$, and $(a,c)$.
+
+For each context $i$ and each pair $(f,g)$, form vectors
+$\boldsymbol f_i=(f_{i1},\ldots,f_{iS})$ and
+$\boldsymbol g_i=(g_{i1},\ldots,g_{iS})$. Compute Pearson's correlation
+\[
+ r_i(f,g)=\frac{\sum_s(f_{is}-\bar f_i)(g_{is}-\bar g_i)}
+ {\sqrt{\sum_s(f_{is}-\bar f_i)^2\sum_s(g_{is}-\bar g_i)^2}},
+\]
+Spearman's $\rho_i$ as Pearson correlation of the \emph{average ranks}
+(to handle ties), and Kendall's tie-adjusted $\tau_{b,i}$:
+\[
+ \tau_{b,i}=\frac{C_i-D_i}
+ {\sqrt{(C_i+D_i+T_{f,i})(C_i+D_i+T_{g,i})}}.
+\]
+Here $C_i,D_i$ count concordant and discordant system pairs; $T_{f,i}$
+and $T_{g,i}$ count pairs tied only on $f$ and only on $g$, respectively.
+Pairs tied on both metrics contribute to none of these counts.
+
+For $q\in\{r,\rho,\tau_b\}$, let $I_q(f,g)$ contain contexts where the
+coefficient is defined. Report
+\[
+ \boxed{\bar q(f,g)=\frac1{|I_q(f,g)|}\sum_{i\in I_q(f,g)}q_i(f,g)}
+\]
+together with $|I_q(f,g)|/N$. Constant score vectors give undefined
+correlations; do not replace them with zero. If no contexts qualify, report
+``undefined.'' The mean is conditional on qualifying contexts, which must
+be disclosed. Pooling all contexts first would answer a different question.
+
+PRA, accuracy, and consistency share components, so positive correlations
+are partly structural; they are not independent proof of judgment quality.
+With only a few systems, per-context correlations also have low resolution.
+\pending{Report a table with the three metric pairs, their mean $r$, mean
+$\rho$, mean $\tau_b$, and corresponding valid-context counts after the
+paired outputs are available.}
+
+\parttitle{4. Ties}
+\textbf{(a) Theoretical probability.} The relevant finite decision space is
+$\mathcal Y_{\rm label}=\{A,B,T\}^2$. It has nine paired judgments, exactly
+one of which is correct in both orders. Under uniform sampling from these
+nine pairs, $\Pr(p=1)=1/9$ and $\Pr(p=0)=8/9$. Two independent decisions
+therefore receive equal PRA scores with probability
+\[
+ \boxed{\Pr(\text{metric tie}\mid x)=
+       \left(\frac19\right)^2+\left(\frac89\right)^2=\frac{65}{81}.}
+\]
+This is a tie in \emph{metric values}, not necessarily a tie prediction $T$.
+The answer is independent of the gold label.
+
+The original proposal also allowed confidence and arbitrary explanations.
+There is no uniform distribution over all finite explanation strings, so a
+literal uniform draw from that full decision space is not defined. The
+calculation above explicitly uses its finite, metric-relevant label space.
+More generally, with $K$ admissible labels per order and one correct label,
+the probability is $K^{-4}+(1-K^{-2})^2$. A forced binary decision space
+would give $5/8$; it is not the three-label space used above.
+
+\textbf{(b) Empirical probability across different systems.} Let
+$t_i=\sum_s p_{is}$. Draw two systems independently and uniformly, then
+condition on their being different. Among the $S(S-1)$ ordered pairs,
+$t_i(t_i-1)$ pairs both score one and $(S-t_i)(S-t_i-1)$ both score zero.
+Thus
+\[
+ \boxed{\widehat P_{\rm tie}=\frac1N\sum_{i=1}^N
+ \frac{t_i(t_i-1)+(S-t_i)(S-t_i-1)}{S(S-1)}.}
+\]
+Using $(t_i/S)^2+(1-t_i/S)^2$ would include same-system draws and does
+not implement the different-system requirement.
+\pending{A numerical empirical tie probability requires the observed
+$t_i$ values. If multiple outputs per system are collected, count ordered
+output pairs from different systems directly instead of using this
+one-output-per-system formula.}
+
+\clearpage
+\section{Set metrics}
+Let $R=|y^*|$, $L=|y|$, and $h=|y\cap y^*|$. The relevant set is nonempty.
+
+\parttitle{1. Normalizing recall}
+\textbf{(a)} In the size-$k$ decision space, assume $1\le k\le n$.
+Recall is $h/R$. Its maximum is attained by retrieving as many relevant
+items as the size constraint permits:
+\[
+ \operatorname{Rec}_{\max}(x)=\frac{\min(k,R)}{R}.
+\]
+Consequently,
+\[
+ \boxed{\operatorname{Rec}_{\rm norm}(y,y^*)
+ =\frac{h/R}{\min(k,R)/R}
+ =\frac{h}{\min(k,R)}
+ =\begin{cases}h/k,&k\le R,\\[2pt]h/R,&R<k.\end{cases}}
+\]
+When $k\le R$, the best decision contains $k$ relevant items. When $R<k$,
+the best decision contains all $R$ relevant items and $k-R$ other items.
+Dividing by the maximum sets the upper bound to one; it need not set the
+attainable lower bound to zero if overlap is unavoidable.
+
+\textbf{(b)} If $k\le R$, then $L=k$, so
+\[
+ \boxed{\operatorname{Rec}_{\rm norm}=\frac{h}{k}
+       =\frac{|y\cap y^*|}{|y|}=\operatorname{Precision}(y,y^*).}
+\]
+At $k=R$, normalized recall, recall, and precision coincide.
+
+\parttitle{2. Expected inspection effort under a uniform shuffle}
+The $h$ relevant items split the $L-h$ non-relevant items into $h+1$ gaps:
+before the first relevant item, between consecutive relevant items, and
+after the last relevant item. Under a uniformly random permutation these
+gaps are exchangeable. If $G_j$ denotes a gap size, then
+\[
+ \sum_{j=0}^hG_j=L-h,\qquad \E[G_j]=\frac{L-h}{h+1}.
+\]
+
+\textbf{(a) Finding any relevant item.} Only the initial gap is inspected
+before the first relevant item. Since $h>0$,
+\[
+ \boxed{\E[\text{non-relevant items before first relevant}]
+       =\frac{L-h}{h+1}
+       =\frac{|y|-|y\cap y^*|}{|y\cap y^*|+1}.}
+\]
+For example, with one relevant item its position is uniform on
+$\{1,\ldots,L\}$, so the expected number before it is $(L-1)/2$,
+in agreement with the formula.
+
+\newpage
+\textbf{(b) Finding all relevant items.} Here $h=R$. Let $M$ be the
+position of the last relevant item. The terminal gap has expected size
+$(L-R)/(R+1)$, so
+\[
+ \E[M]=L-\frac{L-R}{R+1}=\frac{R(L+1)}{R+1}.
+\]
+The question excludes the last relevant item itself. Therefore,
+\[
+ \boxed{\E[\text{items before the last relevant item}]
+       =\E[M-1]=\frac{R(L+1)}{R+1}-1.}
+\]
+Equivalently, the count includes $R-1$ earlier relevant items and the
+non-relevant items in the first $R$ gaps:
+\[
+ (R-1)+\frac{R(L-R)}{R+1}=\frac{R(L+1)}{R+1}-1.
+\]
+This counts \emph{all} preceding items, unlike part (a), which asks only
+for non-relevant items. If every retrieved item is relevant ($L=R$), the
+answer correctly reduces to $R-1$.
+
+\parttitle{3. A capacity-limited RAG model}
+Let $B$ be the number of relevant items among the $b$ uniformly sampled
+results, with $L>b$. Each relevant retrieved item is selected with
+probability $b/L$, so linearity of expectation gives
+\[
+ \E[B]=h\frac bL=b\,\operatorname{Precision}(y,y^*).
+\]
+If downstream performance is $\alpha+\beta B$ with $\beta>0$, then
+\[
+ \E[\text{performance}]=\alpha+\beta b\,
+                              \operatorname{Precision}(y,y^*).
+\]
+Thus, for fixed $b$ and the stated linear model,
+\[
+ \boxed{\text{Use precision as the intrinsic retrieval metric.}}
+\]
+Precision orders retrieval decisions exactly as expected downstream
+performance does under these assumptions. Additional irrelevant results
+dilute the sample even if recall stays unchanged. If capacity varies across
+contexts, the exact expected-utility contribution is proportional to
+$b_x\operatorname{Precision}_x$, so this fixed-capacity conclusion should
+not be applied unmodified.
+
+\clearpage
+\section{Label elicitation}
+Lecture 6 emphasizes that labeling guidelines should be \emph{clear},
+\emph{relevant}, \emph{objective}, \emph{consistent}, and
+\emph{comprehensive}, and that examples should be provided. Human labels
+are still proxies for an unobserved construct, so the instructions and
+interface must make the intended construct as unambiguous as possible.
+
+\parttitle{1. Feedback on the text-to-image evaluation guidelines}
+\begin{enumerate}[label=(\alph*)]
+\item \textbf{Relevant.} The model names, transformer architecture, and
+training-data descriptions are irrelevant to judging the images. In fact,
+Lecture 6 gives descriptions of the compared models as an example of
+irrelevant information. Calling Oscar's data ``curated'' and
+``professional'' may also create an expectation that Oscar is better.
+The interface should identify the grids only as Left and Right.
+
+\item \textbf{Objective and clear.} ``Useful'' is not grounded in a task,
+user, or success criterion. Different raters may interpret it as attractive,
+realistic, prompt-relevant, or ready for publication. A task-based context
+should state who will use the images and what they are trying to accomplish.
+The guidelines should then define observable criteria for usefulness in that
+context, using simple language rather than technical terms such as
+``transformer-based.''
+
+\item \textbf{Comprehensive.} The instructions should cover every important
+aspect of the intended construct. At minimum, the prompt must be shown and
+the guidelines must say whether prompt relevance, visual quality, diversity,
+or some combination determines usefulness. Omitting an aspect allows raters
+to supply their own incompatible definitions.
+
+\item \textbf{Appropriate label semantics.} This is a preference-level task:
+the rater compares two decisions rather than assigning an absolute score.
+The response options should include Left better, Equal, Right better, and
+Cannot judge. If ``more useful images'' literally means a count, the grid is
+a structured decision that can be decomposed into image-level units: first
+label each image useful or not useful under the stated criteria, then compare
+the counts. If the intended construct is overall grid usefulness, the
+question should ask for that preference directly rather than implying a
+count-based rule.
+
+\item \textbf{Consistent, example-supported instructions.} All raters should
+receive the same fixed guidelines. Include positive, negative, tied, and
+borderline examples with explanations. A short practice sequence before
+labeling can reduce the noisy early ratings that Lecture 6 associates with
+raters learning the decision space.
+
+\item \textbf{Unbiased interface.} Oscar is always on the left and Grover is
+always on the right, so model identity is confounded with position. Lecture 6
+warns that deterministic placement can create top or left-position bias.
+Randomize or counterbalance the two grids' positions while holding image
+size and display conditions constant.
+\end{enumerate}
+
+A complete revision requires the missing use context. Once that context and
+its criteria have been specified, the instruction could take this form:
+\begin{quote}
+You are [target user] using generated images to [task]. Read the prompt and
+compare the two anonymous image grids. An image is useful for this task when
+it [observable criteria]. Choose Left better, Equal, or Right better according
+to which grid better supports the task. Choose Cannot judge only when the
+comparison cannot be assessed. Judge only the displayed images and do not
+try to infer which model produced them.
+\end{quote}
+The bracketed task and criteria must be filled in before data collection;
+otherwise the revised wording would remain subjective.
+
+\parttitle{2. Feedback on the ideation evaluation guidelines}
+The proposed simulated work task is misaligned with the construct. The user
+research concerns professional artists seeking inspiration for new artwork,
+but the guideline asks a generic office worker to select a finished slide
+background. Lecture 6 says that a task-based context should align raters on
+the same meaning of usefulness, be tailored to the participant group, and be
+of genuine interest to them. A good presentation background may be plain and
+unobtrusive, whereas an unusual image may be highly inspiring even if it is
+unsuitable for direct use. Labels from the proposed task would therefore
+measure presentation-background suitability rather than artistic inspiration.
+
+The label question is also incomplete. Asking whether either grid contains
+one image the rater would select reduces a $k\times k$ grid to its single best
+image. It does not reward the set-level diversity identified by the user
+research. A grid of near duplicates could win, while a grid offering several
+distinct directions could lose. At the same time, diversity without relevance
+is not useful: unrelated images should not receive credit merely for differing
+from one another. The instructions must cover both relevance and diversity.
+
+I would replace the scenario and question with:
+\begin{quote}
+Imagine that you are a professional artist beginning a new artwork in response
+to the displayed prompt. You are using generated images to explore possible
+directions, not to select a finished image for direct use. Compare the two
+anonymous grids. A useful grid (1) contains images that meaningfully respond
+to the prompt and (2) offers multiple distinct styles, compositions, or
+concepts that could inspire different directions. Repeated variants of the
+same idea add little diversity, and images unrelated to the prompt do not add
+useful diversity. Which grid would provide more useful inspiration? Choose
+Left much better, Left somewhat better, Equal, Right somewhat better, Right
+much better, or Cannot judge.
+\end{quote}
+This is a graded preference label of the type described in Lecture 6. It
+avoids requiring raters to calibrate an absolute inspiration score and also
+captures preference strength. A certainty label may be collected separately.
+
+The participants should be professional artists or people with relevant
+ideation experience. When possible, combine the simulated task with artists'
+genuine projects, as recommended in Lecture 6. Collect separate relevance and
+diversity labels as diagnostic sublabels, followed by the overall grid
+preference; diversity must remain a grid-level judgment because it depends on
+relationships among images. Provide examples of high relevance/low diversity,
+low relevance/high diversity, and ties. Finally, hide model identity, randomize
+left/right placement, give every rater the same guidelines, and document the
+elicitation process in the dataset's data sheet or data card.
+
+\clearpage
+\section{Cursor-tracking}
+Readability analysis should retain the least detailed representation that
+supports the intended measurement. Identifiers are only one risk: a raw
+trajectory may itself function as a behavioral fingerprint.
+
+\parttitle{1. Reducing cross-website linkage}
+\textbf{Collection on the webpage.} Compute readability summaries locally
+instead of transmitting raw timestamped cursor coordinates. Depending on
+the metric, useful summaries might be coarse counts of visits to text
+regions, binned dwell time, or aggregate progression through a passage.
+Discard exact path geometry, fine timing, acceleration, and other
+individual motion signatures before transmission. Avoid collecting exact
+browser and window dimensions when a coarse layout category suffices.
+Use page-relative regions rather than fine-grained normalized paths:
+normalization alone can leave behavioral signatures intact.
+
+Do not send a global visitor ID, cross-site cookie, or persistent device
+identifier. If within-session grouping is necessary, use a short-lived,
+random identifier scoped to that website and session. Avoid retaining
+unneeded linkage metadata, including precise timestamps, full referrers,
+full user-agent strings, and IP addresses in analytics or access logs.
+The server necessarily sees some network metadata on receipt; separation
+or prompt deletion is needed to keep it out of the stored analytics data.
+
+\textbf{Storage and release.} Prefer page-level aggregates over
+per-visitor records. Where feasible, securely aggregate contributions from
+many visits so that the server does not receive individual feature vectors.
+Suppress sparse groups, clip individual contributions, delete transient
+records promptly, and separate access across client websites. If aggregates
+are released, add calibrated differential-privacy noise with an explicit
+privacy unit, contribution bound, and budget. Repeated contributions must
+be accounted for; independent per-site budgets alone do not automatically
+provide a cross-site user-level guarantee.
+
+\textbf{Validation and limitations.} Neither hashed identifiers nor
+coarse sampling alone guarantees unlinkability. Test whether an attacker
+can match visitors across held-out websites from retained summaries and
+metadata, and compare readability estimates with those from a consented
+reference dataset. If linkage remains possible, aggregate more broadly or
+remove additional features. An absolute promise that sessions can never
+be linked is not justified by preprocessing alone, especially if a server
+retains identifiable per-session records. The strongest design avoids
+centralized session-level traces and retains only protected aggregates.
+
+\newpage
+\parttitle{2. Reducing inference of tremor-related conditions}
+Fine temporal resolution and small spatial fluctuations are not necessary
+for many coarse measures of reading behavior. The most effective control
+is to remove this information \emph{before it leaves the browser}.
+\begin{enumerate}[label=(\alph*)]
+\item \textbf{Filter before subsampling.} Apply suitable low-pass filtering
+to suppress rapid small oscillations, then reduce the sampling rate.
+Subsampling without an anti-aliasing filter can fold high-frequency
+motion into lower frequencies and preserve misleading signatures. The
+cutoff must be validated against the readability measurement's needs;
+there is no universal safe cutoff.
+\item \textbf{Quantize and summarize.} Map movements to coarse text regions,
+bin dwell times, and use hysteresis or minimum residence times so that
+small oscillations at region boundaries do not create repeated events.
+Transmit region-level summaries rather than the filtered trajectory.
+Do not retain speed spectra, acceleration, jerk, or residual motion that
+could reconstruct fine motor characteristics.
+\item \textbf{Aggregate across visitors.} Store only sufficiently populated
+page or passage aggregates, preferably using secure aggregation and
+appropriately private releases. Remove temporary fine-grained buffers
+and debug logs. Small uncalibrated noise added to each cursor point is
+not a dependable defense because repeated observations can reveal the
+underlying pattern.
+\item \textbf{Evaluate privacy and measurement utility together.} On a
+consented validation dataset, test whether retained features still predict
+tremor-associated labels beyond the appropriate baseline, including with
+repeated sessions. Also measure whether readability estimates remain
+accurate across interaction styles. Tighten the representation if the
+sensitive signal remains recoverable, and check that filtering does not
+systematically distort readings for users with atypical motor patterns.
+\end{enumerate}
+These controls reduce the availability of sensitive motion signals while
+preserving coarse reading behavior. They cannot establish that all medical
+inference is impossible: retained behavior may still correlate with sensitive
+attributes, and differential privacy does not erase population-level
+correlations. If readability and sensitive motion cannot be separated
+adequately, omit cursor-based features and use a less sensitive measurement
+such as aggregate reading time, scrolling, or direct comprehension feedback,
+with its own validity assessment.
+
+\end{document}

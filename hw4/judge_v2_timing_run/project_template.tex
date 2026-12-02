@@ -1,0 +1,103 @@
+\section{Project}
+I continue the HW2--HW3 project on screening tool-agent supervised
+fine-tuning (SFT) examples. The construct is whether a complete example
+provides a correct, policy-compliant training demonstration.
+
+\textbf{Fresh judge run.} I rerun the same 40 contexts using Qwen3-8B
+instead of the original Qwen3-4B. S0 is the unchanged deterministic
+validator; S1 audits examples holistically; S2 reviews five dimensions
+separately; and S3 combines actual Python structural diagnostics with
+an LLM audit. All three LLM judges receive the full domain policy,
+tool schemas, request, numbered conversation/tool trace, and final answer.
+S3 additionally receives checks of call/result matching, argument JSON,
+and schema requirements; these checks are fallible signals, not gold labels.
+
+The revised prompt checks the user's requested final state rather than
+assuming that successful tool execution proves success. It distinguishes
+recovered tool errors from unresolved defects and correct refusals from
+failures. Judges provide concrete evidence and separate probabilities for
+material defects. Overall badness represents the probability of at least
+one material defect and is constrained to be no lower than any dimension
+score. I use temperature 0, seed 42, a 24,576-token context window, and
+structured JSON output. Raw responses and prompts are saved for inspection.
+Gold labels and previous scores are excluded from judge inputs.
+
+The contexts cover retail and airline tasks and GPT-4o/Claude 3.5 Sonnet
+trajectory sources, with 20 benchmark successes and 20 failures as clean/bad
+proxy labels. A benchmark outcome is an imperfect label of SFT suitability:
+success does not establish policy compliance, and an appropriate refusal
+can fail a benchmark goal. Model, prompt, and schema availability change
+together, so this rerun evaluates the revised workflow as a whole.
+
+\subsection*{1. Hypotheses and measurements}
+\textbf{H1: S3 has lower mean Brier loss than S1 and S2.}
+For context $i$ and system $s$, let $p_{is}$ be overall badness and
+$b_i\in\{0,1\}$ the bad-example proxy label. Define
+\[
+ L_{is}=(p_{is}-b_i)^2,\qquad
+ \Delta_s=\frac1{40}\sum_{i=1}^{40}
+ (L_{i,\mathrm{S3}}-L_{is}),\quad s\in\{\mathrm{S1},\mathrm{S2}\}.
+\]
+Negative differences favor S3. The probabilities have not been calibrated
+on independent human suitability labels; Brier loss here measures agreement
+with the benchmark proxies.
+
+\textbf{H2: Judges assign higher overall badness to bad examples.}
+For each system I compare the mean score on the 20 bad examples with that
+on the 20 clean examples:
+\[
+ \delta_s=\overline p_{s,b=1}-\overline p_{s,b=0}.
+\]
+Positive values indicate descriptive separation. These 40 reused contexts
+form a pilot, not an independent confirmatory evaluation.
+
+I summarize all six badness metrics (overall, task, context, trajectory,
+answer, and policy) plus overall Brier loss. Lower Brier loss is better;
+a lower badness score alone does not establish a better judge. No gold
+dimension labels are available for dimension-specific Brier losses.
+
+\subsection*{2. Population-level statistics across contexts}
+Each system--metric combination has $N=40$ observations. I compute
+arithmetic mean $\bar x=N^{-1}\sum_i x_i$, geometric mean
+$G=(\prod_i x_i)^{1/N}$, median, and midhinge $(Q_1+Q_3)/2$.
+If any observation is zero, $G=0$ without smoothing. Variance uses divisor
+$N$, range is $\max x-\min x$, and IQR is $Q_3-Q_1$.
+Quartiles use linear interpolation at position $(N-1)p$ in the sorted
+zero-indexed sample. For central moments
+$\mu_k=N^{-1}\sum_i(x_i-\bar x)^k$, I use
+\[
+ \mathrm{skewness}=\mu_3/\mu_2^{3/2},\qquad
+ \mathrm{kurtosis}=\mu_4/\mu_2^2.
+\]
+Excess kurtosis subtracts 3. Shape statistics are undefined when variance
+is zero and are shown as ``---''.
+
+\parttitle{2(a). Central tendency}
+@@CENTRAL@@
+
+@@FINDINGS@@
+
+\clearpage
+\parttitle{2(b)--(c). Variability and shape}
+\begin{center}\scriptsize\setlength{\tabcolsep}{3.3pt}
+@@OTHER@@
+\end{center}
+The statistics describe the empirical distribution of scores across these
+40 contexts. Zero-containing geometric means and collapsed boxes reflect
+the recorded outputs; they are not missing values. Blinded expert review
+and additional contexts would be needed to assess suitability judgments
+beyond these benchmark proxies.
+
+\subsection*{3. Box-and-whisker plots}
+Each panel orders systems by increasing median, breaking median ties by
+system ID. Boxes span $Q_1$ to $Q_3$, the line marks the median, whiskers
+reach the most extreme observations within $1.5\,\mathrm{IQR}$, and points
+beyond are outliers. Coincident outliers share a marker. A zero IQR can
+collapse a box to a line.
+
+\clearpage
+\parttitle{3. Boxplots: overall, task, context, and trajectory badness}
+\begin{center}@@PLOTS1@@\end{center}
+\clearpage
+\parttitle{3. Boxplots: answer badness, policy badness, and Brier loss}
+\begin{center}@@PLOTS2@@\end{center}

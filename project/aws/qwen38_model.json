@@ -1,0 +1,13 @@
+{
+  "repo_id": "Qwen/Qwen3.8-27B",
+  "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+  "precision": "BF16",
+  "download_bytes": 55590000000,
+  "minimum_free_disk_gib": 70,
+  "served_model_name": "qwen38-27b",
+  "context_length": 65536,
+  "max_output_tokens": 8192,
+  "thinking": true,
+  "reasoning_effort": "low",
+  "status": "official metadata verified; weights not downloaded; AWS not launched"
+}

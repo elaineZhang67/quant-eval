@@ -1,0 +1,31 @@
+{
+  "model": "qwen38-27b",
+  "base_url": "http://127.0.0.1:8000/v1",
+  "split": "development",
+  "examples": 10,
+  "systems": [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5"
+  ],
+  "requests_sha256": "c99bd6c479a3431887d9a3512367a4c334de4f8c1681e2423bc51c1b0748a4d8",
+  "schemas_sha256": "da8f202c114aa4c81a43d7ca225484d9e1e810219aeb2877f19d6a1c53c35c10",
+  "checkpoint_manifest": {
+    "repo_id": "Qwen/Qwen3.8-27B",
+    "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+    "precision": "BF16",
+    "download_bytes": 55590000000,
+    "minimum_free_disk_gib": 70,
+    "served_model_name": "qwen38-27b",
+    "context_length": 65536,
+    "max_output_tokens": 8192,
+    "thinking": true,
+    "reasoning_effort": "low",
+    "status": "official metadata verified; weights not downloaded; AWS not launched"
+  },
+  "sampling": "Qwen official thinking defaults, low effort, seed 42",
+  "max_output_tokens": 8192,
+  "concurrency": 4
+}

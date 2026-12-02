@@ -1,0 +1,10 @@
+{
+  "status": "complete",
+  "rows": 160,
+  "contexts": 40,
+  "llm_model": "qwen3:8b",
+  "statistics_independently_verified": true,
+  "latex_editor_compile": "success",
+  "pdf_visual_review": "passed",
+  "completed_utc": "2026-11-15T23:12:23.890032+00:00"
+}

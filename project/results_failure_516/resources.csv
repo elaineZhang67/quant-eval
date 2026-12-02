@@ -1,0 +1,3 @@
+system,N,latency_median_seconds,latency_p95_seconds,input_tokens,output_tokens,cached_input_tokens,retries,estimated_cost_usd,cost_scope
+S0,516,2.643750000000389e-05,5.2833250000002e-05,0.0,0.0,0.0,0.0,0.0,successful saved responses only; audit raw attempts for total billing
+constant_0.5,516,0.0,0.0,0.0,0.0,0.0,0.0,0.0,successful saved responses only; audit raw attempts for total billing

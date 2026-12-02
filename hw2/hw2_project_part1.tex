@@ -1,0 +1,363 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=0.92in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,microtype}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{fancyhdr,hyperref,placeins}
+\hypersetup{colorlinks=true,linkcolor=MidnightBlue,urlcolor=MidnightBlue}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small 11-801: Quantitative Evaluation}
+\fancyhead[R]{\small Homework 2}
+\fancyfoot[C]{\thepage}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\resultdir}{hw2/results}
+\newcommand{\pending}[1]{%
+  \begin{center}\fbox{\parbox{0.91\linewidth}{\color{BrickRed}%
+  \textbf{Pending experiment.} #1}}\end{center}}
+\newcommand{\parttitle}[1]{\par\medskip\textbf{#1}\par}
+
+\title{\vspace{-1.5em}Homework 2: Project}
+\author{Elaine Zhang \quad \texttt{elainez}}
+\date{September 2026}
+
+\begin{document}
+\maketitle\vspace{-2em}
+
+\section{Project}
+
+\textbf{Project setup.}
+Following my Homework 1 proposal, I evaluate whether an LLM judge can identify
+complete tool-agent SFT examples that should be rejected.  A context is a
+complete example
+\[
+ x_i=(q_i,c_i,p_i,\mathcal F_i,\tau_i,r_i),
+\]
+containing the user request, business context, policy, available tools, agent
+trajectory, and final response.  The judge returns an overall badness score
+$s_{ij}\in[0,1]$ for context $i$ under judge system $j$, along with five
+diagnostic scores for task, context, trajectory, answer, and policy quality.
+I interpret the overall score as a probability,
+\[
+ s_{ij}=P(b_i^*=1\mid x_i,\text{judge }j),
+\]
+where $b_i^*=1$ denotes a bad example.  Thus a score such as 0.7 can be
+compared with a binary label using a proper scoring rule: its Brier loss is
+$(0.7-1)^2=0.09$ when the example is bad and $(0.7-0)^2=0.49$ when it is
+clean.  Larger scores indicate greater confidence that the example is
+unsuitable for SFT.
+
+I use the official historical trajectories from the \texttt{retail} and
+\texttt{airline} domains of \(\tau\)-bench.  The four sources are the two
+domains crossed with GPT-4o and Claude 3.5 Sonnet.  From each source I sample
+5 trajectories with reward 1 and 5 with reward 0 using random seed 42, for
+40 contexts total.  I treat reward-1 trajectories as clean
+($b_i^*=0$) and reward-0 trajectories as bad ($b_i^*=1$).  Rewards and
+expected actions are stored separately from the inputs shown to a judge.
+This homework subset uses naturally occurring successes and failures; the
+controlled corruptions proposed in Homework 1 are left for the full project.
+
+I compare the four judge configurations proposed in Homework 1: a
+deterministic validator (S0), a holistic LLM judge (S1), a dimension-based
+LLM judge (S2), and an evidence-grounded hybrid judge (S3).  The LLM in
+S1--S3 is the same local Qwen3-4B model with temperature 0 and a
+16,384-token context window, so differences arise from the judging procedure.
+The archived trajectories do not embed full tool schemas; the LLM judges see
+the policy, request, observed tool names, complete calls and observations, and
+final answer.  I therefore treat these results as a preliminary evaluation of
+the Homework 1 construct.
+
+The primary project metric, bad-data recall at 95\% clean-data retention, is an aggregate
+operating-point metric:
+\[
+ \operatorname{BDR}(t)=
+ \frac{\sum_i\1[b_i^*=1\land s_{ij}\ge t]}
+      {\sum_i\1[b_i^*=1]},\qquad
+ \operatorname{CR}(t)=
+ \frac{\sum_i\1[b_i^*=0\land s_{ij}<t]}
+      {\sum_i\1[b_i^*=0]},
+\]
+\[
+ \operatorname{BDR@95CR}_j=
+ \max_{t:\operatorname{CR}(t)\ge0.95}\operatorname{BDR}(t).
+\]
+BDR@95CR is defined only over a collection of labeled contexts, whereas the
+homework also requires per-context analysis.  I distinguish two levels.  The
+overall badness score $s_{ij}$ is the object-level metric assigned to an SFT
+example.  Its correctness against the gold label is measured by Brier loss,
+\[
+ \ell_{ij}=(s_{ij}-b_i^*)^2.
+\]
+Zero Brier loss is a perfect probabilistic prediction and one is a maximally
+wrong prediction.  I report both score behavior and correctness in Parts 1,
+2, and 4, and report BDR@95CR separately as the project-level operating metric.
+
+\parttitle{1. Boundedness}
+
+\textbf{(a) Theoretical bounds.}
+By construction, the object-level score and its mean obey
+\[
+ \boxed{0\le s_{ij}\le1},\qquad
+ \bar s_j=\frac1N\sum_{i=1}^N s_{ij},\qquad
+ \boxed{0\le\bar s_j\le1}.
+\]
+Since $b_i^*\in\{0,1\}$, its criterion loss and mean also obey
+\[
+ \boxed{0\le \ell_{ij}=(s_{ij}-b_i^*)^2\le1.}
+\]
+\[
+ \bar \ell_j=\frac1N\sum_{i=1}^N \ell_{ij},
+ \qquad \boxed{0\le\bar \ell_j\le1}.
+\]
+Both bounds are attainable.  The lower bound occurs when $s_{ij}=b_i^*$;
+the upper bound occurs when a clean example receives score 1 or a bad example
+receives score 0.  BDR@95CR also lies in $[0,1]$, but it has no per-context
+value.
+
+\textbf{(b) Observed endpoint counts.}
+I report raw-score endpoints separately from correctness-loss endpoints.
+
+\textbf{Raw overall-badness score endpoints.}
+\[
+ S_{0j}=\sum_i\1[s_{ij}=0],\qquad
+ S_{1j}=\sum_i\1[s_{ij}=1].
+\]
+\IfFileExists{\resultdir/score_bounds_table.tex}{%
+  \begin{center}\input{\resultdir/score_bounds_table.tex}\end{center}
+}{%
+  \pending{The raw-score endpoint table will be inserted after analysis.}
+}
+
+The raw score reaches zero 29, 38, 40, and 37 times for S0--S3, respectively,
+and never reaches one.  These counts describe the values emitted by each
+judge, without using the gold label.
+
+\textbf{Brier-loss endpoints relative to gold.}
+\[
+ L_{0j}=\sum_i\1[\ell_{ij}=0],\qquad
+ L_{1j}=\sum_i\1[\ell_{ij}=1].
+\]
+\IfFileExists{\resultdir/loss_bounds_table.tex}{%
+  \begin{center}\input{\resultdir/loss_bounds_table.tex}\end{center}
+}{%
+  \pending{The Brier-loss endpoint table will be inserted after analysis.}
+}
+
+After comparison with gold, the loss reaches zero (a perfect prediction) 17,
+19, 20, and 18 times for S0--S3, and reaches one (a maximally wrong prediction)
+12, 19, 20, and 19 times.  S2's even loss split is not useful discrimination:
+it gives every example badness 0, so all 20 clean examples have loss 0 and all
+20 bad examples have loss 1.
+
+\parttitle{2. Score distributions}
+
+\textbf{(a) Metric values over all contexts and decisions.}
+I pool the $NJ$ observed scores $\{s_{ij}\}$ and corresponding losses
+$\{\ell_{ij}\}$ and use ten equal-width bins on $[0,1]$.  Thus each judge
+output counts as one decision.  The left panel describes what the judge emits;
+the right panel describes whether that output agrees with gold.
+
+\IfFileExists{\resultdir/decision_metric_histograms.pdf}{%
+  \begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.95\linewidth]{\resultdir/decision_metric_histograms.pdf}
+    \caption{Distributions over all context--system decisions: raw overall
+    badness (left) and Brier loss against gold (right).}
+  \end{figure}
+}{%
+  \pending{The score histogram will be generated after judge scores are filled.}
+}
+
+\textbf{(b) Mean metric value for each context.}
+For each context, I first average across its $J=4$ judge decisions,
+\[
+ \bar s_i=\frac1J\sum_{j=1}^{J}s_{ij},\qquad
+ \bar \ell_i=\frac1J\sum_{j=1}^{J}\ell_{ij},
+\]
+and then plot the $N=40$ context means using the same bins.
+
+\IfFileExists{\resultdir/context_mean_metric_histograms.pdf}{%
+  \begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.95\linewidth]{\resultdir/context_mean_metric_histograms.pdf}
+    \caption{Context-level means across judge systems: raw overall badness
+    (left) and Brier loss against gold (right).}
+  \end{figure}
+}{%
+  \pending{The context-mean histogram will be generated after judge scores
+  are filled.}
+}
+
+Of the 160 raw scores, 144 are exactly zero, revealing a severe floor effect.
+Once gold is incorporated, 74 decisions have loss 0 and 70 have loss 1; the
+remaining 16 lie strictly between the bounds.  Across contexts, mean Brier
+loss has mean 0.477, median 0.371, minimum 0, and maximum 1.  Thus the raw-score
+view diagnoses conservative output behavior, while the loss view reveals that
+many of those zero scores are confidently wrong on bad examples.
+
+\FloatBarrier
+\parttitle{3. Convergent validity}
+
+The judge output contains six related diagnostic metrics: overall, task,
+context, trajectory, answer, and policy badness.  Only the overall decision
+has a matching gold label in this subset, so Brier loss evaluates criterion
+correctness only for the overall score.  To test convergence among the
+available diagnostic metrics, I correlate their raw scores.  For every
+unordered pair $(a,b)$ and each context $i$, I correlate the two length-$J$
+vectors across judge systems:
+\[
+ \mathbf s_i^{(a)}=(s_{i1}^{(a)},\ldots,s_{iJ}^{(a)}),\qquad
+ \mathbf s_i^{(b)}=(s_{i1}^{(b)},\ldots,s_{iJ}^{(b)}).
+\]
+I compute Pearson's $r$, Spearman's $\rho$, and Kendall's tie-adjusted
+$\tau_b$ separately for each context, then average each coefficient over the
+contexts where it is defined:
+\[
+ \bar q(a,b)=\frac{1}{|I_q(a,b)|}
+ \sum_{i\in I_q(a,b)}q_i(a,b),
+ \qquad q\in\{r,\rho,\tau_b\}.
+\]
+A coefficient is undefined when a context has fewer than three complete
+judge outputs or either metric vector is constant.  I exclude such contexts
+rather than replacing their coefficients with zero, and report the valid
+context count for every pair.
+
+\IfFileExists{\resultdir/correlation_table.tex}{%
+  \begin{center}\small\input{\resultdir/correlation_table.tex}\end{center}
+}{%
+  \pending{The pairwise correlation table will be inserted after the judge
+  scores are available.}
+}
+
+The defined correlations are very high, but most pairs have only four valid
+contexts; overall versus trajectory has 14.  The remaining contexts are
+excluded because at least one four-system vector is constant.  These
+conditional correlations mainly reflect the few nonzero outputs and do not
+provide strong evidence of convergence over the full sample.
+
+\parttitle{4. Ties}
+
+\textbf{(a) Theoretical probability.}
+The full judge decision includes real-valued scores and free-text evidence,
+so there is no uniform distribution over the literal decision space.  Under
+the metric-relevant idealization $S\sim\operatorname{Uniform}[0,1]$ with fixed
+$b^*\in\{0,1\}$, the induced loss $L=(S-b^*)^2$ is continuous.  Therefore two
+independent decisions have
+\[
+ \boxed{\Pr(S_1=S_2)=\Pr(L_1=L_2)=0.}
+\]
+If either quantity is rounded to $K$ equally likely levels,
+then
+\[
+ \boxed{\Pr(V_1=V_2)=\sum_{k=1}^{K}(1/K)^2=1/K},
+ \qquad V\in\{S,L\}.
+\]
+More generally, for discrete probabilities $p_1,\ldots,p_K$, the tie
+probability is $\sum_k p_k^2$.  Therefore numerical precision and the
+distribution must be stated for a numerical theoretical tie probability.
+
+\textbf{(b) Empirical probability across different systems.}
+For every context and $v\in\{s,\ell\}$, I compare all unordered pairs of
+different judge systems and average their tie indicators:
+\[
+ \widehat P_{\mathrm{tie},v}=
+ \frac1N\sum_{i=1}^{N}\frac{2}{J_i(J_i-1)}
+ \sum_{j<k}\1[\operatorname{round}(v_{ij},6)
+                 =\operatorname{round}(v_{ik},6)].
+\]
+This gives every context equal weight and excludes comparisons of a system
+with itself.
+
+\IfFileExists{\resultdir/empirical_tie.tex}{%
+  \input{\resultdir/empirical_tie.tex}
+}{%
+  \pending{The empirical tie probability will be inserted after the judge
+  scores are available.}
+}
+
+Both empirical values are 0.8125.  For a fixed binary gold label, the mapping
+from score to Brier loss is one-to-one, so two systems tie on loss exactly when
+they tie on score.  The high rate reflects the score distribution's large
+point mass at zero and indicates heavily quantized judge behavior.
+
+\clearpage
+\parttitle{Primary project metric}
+For threshold-based metrics, I convert the continuous score into a decision,
+\[
+ \widehat b_{ij}(t)=\1[s_{ij}\ge t],
+\]
+where 1 means reject as bad and 0 means retain as clean.  For each judge I
+evaluate every distinct observed score as a candidate threshold, plus a value
+just above the maximum, and choose the threshold with maximum bad-data recall
+subject to clean retention of at least 0.95.  Since this subset contains 20
+clean examples, the constraint requires at least 19 true negatives:
+\[
+ \operatorname{CR}=\frac{\mathrm{TN}}{\mathrm{TN}+\mathrm{FP}}\ge0.95,
+ \qquad
+ \operatorname{BDR}=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FN}}.
+\]
+A threshold written as ``above'' lies just above the largest observed score
+and therefore rejects no examples.  Macro-F1 averages the F1 scores obtained
+by treating bad and clean as the positive class in turn,
+\[
+ \operatorname{MacroF1}=\frac{F1_{\mathrm{bad}}+F1_{\mathrm{clean}}}{2}.
+\]
+Cohen's kappa corrects classification agreement for agreement expected by
+chance,
+\[
+ \kappa=\frac{p_o-p_e}{1-p_e}.
+\]
+\textbf{Threshold-dependent classification metrics.}
+The first table groups all statistics that depend on the selected threshold.
+
+\IfFileExists{\resultdir/operating_metrics_table.tex}{%
+  \begin{center}\resizebox{\linewidth}{!}{%
+  \input{\resultdir/operating_metrics_table.tex}}\end{center}
+}{%
+  \pending{The threshold-dependent results will be inserted after analysis.}
+}
+
+The second group evaluates the original continuous score.  AUPRC is average
+precision over all score thresholds, so it tests whether bad examples tend to
+receive higher scores without committing to one threshold.  The standard
+Brier score is the mean squared probability error; I call it Brier loss to
+make clear that lower is better:
+\[
+ \underbrace{\operatorname{Brier}_j}_{\text{mean Brier loss}}
+ =\frac{1}{N}\underbrace{\sum_{i=1}^{N}
+ (s_{ij}-b_i^*)^2}_{\text{sum of squared losses}}.
+\]
+For example, S2 assigns score 0 to every example.  Its 20 clean examples each
+contribute $(0-0)^2=0$, while its 20 bad examples each contribute
+$(0-1)^2=1$.  Its sum is therefore 20 and its mean Brier loss is
+$20/40=0.5$.  Abstention is the number or fraction of outputs whose decision
+is \texttt{human-review}.  The second table reports these threshold-free probability
+and review statistics; the displayed sum divided by 40 produces the displayed
+mean Brier loss.
+
+\textbf{Threshold-free probability and review metrics.}
+\IfFileExists{\resultdir/probabilistic_metrics_table.tex}{%
+  \begin{center}\resizebox{0.94\linewidth}{!}{%
+  \input{\resultdir/probabilistic_metrics_table.tex}}\end{center}
+}{%
+  \pending{The threshold-free results will be inserted after analysis.}
+}
+
+S0 obtains the highest BDR@95CR, 0.15, while retaining all clean examples.
+Concretely, it retains all 20 clean examples and detects 3 of 20 bad examples.
+S1 retains 19 of 20 clean examples and detects 1 of 20 bad examples.  S2 and
+S3 must reject nothing to satisfy the retention constraint and therefore
+detect no bad examples.  S0 also has the best AUPRC (0.632), kappa (0.150),
+and mean Brier loss (0.3891), but these values still indicate weak predictive
+performance.  S1's summed squared loss is 19.9050, giving
+$19.9050/40=0.4976$.  S3's summed loss is 20.8075, giving mean loss 0.5202,
+which is worse than S2's constant-score baseline.
+
+These operating thresholds were selected and evaluated on the same small
+homework subset, so the results are descriptive rather than unbiased test
+estimates.  The full project should choose the threshold on a calibration set,
+evaluate it on a separate test set, use expert SFT-suitability labels, and
+include complete domain tool schemas.
+
+\end{document}

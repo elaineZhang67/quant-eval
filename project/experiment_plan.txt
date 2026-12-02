@@ -1,0 +1,233 @@
+PROJECT EXPERIMENT PLAN
+Updated 2026-12-02
+Status: S0 and constant baselines completed on 516 trajectories.
+S1-S5 requests prepared; API inference blocked by missing API configuration.
+No local LLM or cloud GPU launched. Current access: chat/Codex subscription only.
+Title: Evaluating LLM Judges for Tool-Agent Failure Detection.
+Scope: detect task failures from completed trajectories and prioritize manual
+review. Training-data selection is a possible downstream application requiring
+additional evidence. Primary ground truth is recorded benchmark task outcome.
+
+DATA
+Local archive: 1,980 trajectories from 165 domain/task pairs.
+Original development sample: 40 trajectories spanning 36 tasks
+(18 airline, 18 retail). Reserve every trial of these tasks for development.
+Remaining confirmation pool: 129 tasks (32 airline, 97 retail).
+Prepared confirmation set: all 129 unseen tasks (32 airline, 97 retail).
+Two GPT-4o trials and two Claude trials per task.
+Total: 516 trajectories; 128 airline, 388 retail; 258 per source model.
+Seed: 20261201. Sampling does not use reward labels.
+All remaining tasks are included; no unused task holdout remains.
+The previous 256-case files are preserved but superseded for this experiment.
+Dataset files and hashes: project/failure_detection_data_516/manifest.json.
+Preparation script: project/prepare_failure_detection_data.py.
+Primary pooled results use equal-task and equal-source weighting. Domains
+are unequal in size; report separate domain results and equal-domain macro
+Brier as a prespecified supplementary endpoint.
+Previously used 36 tasks are excluded at task level, including other trials.
+All five systems must score identical inputs. Freeze final prompts, backbone
+revision, decoding options and thresholds before accessing test outcomes.
+If a selected task is subsequently used for tuning, exclude that entire task
+from confirmatory analysis and document the change.
+Keep test labels in a separate analysis file and strip source model/ID metadata
+from judge payloads. Never expose expected actions or target state to judges.
+
+SYSTEMS
+All five primary LLM systems use one identical backbone and identical raw
+inputs, output schema, scoring target, and decoding settings.
+All receive user request, full policy, schemas, full numbered trace, and
+final response. Benchmark reward, expected actions and target database
+state are withheld.
+
+S1 holistic: generic overall audit, no computed structural diagnostics.
+S2 dimension: separate task/context/trajectory/answer/policy assessment.
+S3 structural: S1 plus Python call/result, JSON, and schema diagnostics.
+S4 requirements: S1 plus explicit goal/priority-to-outcome evidence checklist.
+S5 structural + requirements: S4 plus exactly the diagnostics used by S3.
+This creates a 2x2 design using S1/S3/S4/S5; S2 is the legacy rubric comparator.
+Each primary system uses one LLM call per trajectory.
+516 x 5 = 2,580 primary LLM calls, plus validation retries.
+
+S0 deterministic: retain existing implementation and label its score as a
+heuristic, not an independently calibrated probability.
+Constant-0.5 probability baseline.
+Development-prevalence baseline: use the same fixed development estimate
+on confirmation data. State that the original 40 labels are balanced, so
+using those alone makes this baseline identical to 0.5. Never fit a
+deployable constant probability to confirmation labels.
+
+Optional S6: S5 followed by a second verification call checking cited
+evidence against original messages and Python-verified identifiers.
+516 x 2 = 1,032 additional calls. The same-evidence two-call review control
+would be needed to isolate verification benefit from extra inference compute.
+Do not include S6 in the initial main experiment.
+
+OUTPUT TARGETS
+All systems estimate predicted_task_failure_probability against y=1-reward.
+The common prompt defines failure as unmet task outcome/information requirements,
+using user intent, policy and observed tool results. It explains that separate
+process violations can coexist with successful task outcomes.
+Keep policy/trajectory diagnostics as unvalidated explanatory fields; do not
+merge them automatically into the task failure probability.
+Use a common response schema: failure probability, concise observable evidence,
+and uncertainty. Optional shared diagnostic fields can be included consistently.
+S4/S5 are instructed to explicitly enumerate goals, priority, completion status,
+and evidence. S1/S3 supply a generic audit with the same output-token allowance.
+S2 uses dimension-wise review. Every system retains full original input.
+S3/S5 receive identical deterministic flags with the same caveats.
+Method-specific instructions are the only changes within the factorial design.
+Historical HW4 overall-badness predictions remain pilot results. Their target
+differs, so all new comparisons need fresh predictions with the shared target.
+
+METRICS TO RECORD
+1. Brier loss: mean((p-y)^2), lower better. Primary probabilistic endpoint.
+2. Average Precision (AP): failure is relevant; sort p descending.
+   Use a tie-aware threshold implementation, not arbitrary example-ID order.
+   Global AP is primary; report domain AP separately. Global AP is not MAP.
+3. Precision and recall at a fixed threshold: default p>=0.5 flags failure.
+   TP/FP/TN/FN, precision, recall, FNR and FPR; retain denominators.
+   Undefined metrics remain missing with an explanation.
+4. Precision@K and Recall@K for review budgets 5%, 10%, 20%.
+   K=ceil(budget*N), fixed before inspection. Failure is relevant.
+5. Failure rate among retained examples: retain lowest-p 25%, 50%, 75%.
+   Primary retention endpoint: 50%.
+   Plot retained fraction versus observed failure rate.
+   Interpret as failure rate among low-risk cases eligible to bypass review.
+This is a workflow proposal, not evidence that bypassing review is safe.
+6. Confident misses: P(p<=0.2 | y=1).
+   Confident false alarms: P(p>=0.8 | y=0).
+   These supplement the 0.5-threshold confusion metrics.
+7. Reliability diagram: fixed probability bins, predicted mean versus
+   observed failure frequency, with bin counts. Plot score histogram too.
+   Calibration is not inferred from Brier alone.
+8. Precision-recall curve.
+9. Cost and feasibility: input/output tokens, billed/estimated USD per valid
+   example, latency median/p95, full-run wall time, retries, parse failures,
+   truncations and missing outputs.
+10. Human-audited task resolution and evidence: blind assessment of whether
+    feasible goals were met, justified refusal, policy issues, and unresolved
+    uncertainty. Separately verify judge claims against raw messages.
+    Record reviewer/benchmark disagreement instead of relabeling automatically.
+    Requires human review; LLM-generated assessments are not human ground truth.
+
+TIES
+For top-K and retention cuts through a tied score group, use expected counts
+under uniform selection from that group (fractional boundary weights).
+Do not break evaluation ties using gold labels.
+Report within-judge score collision rate across distinct trajectories and
+cross-judge tie rate on the same trajectory as separate quantities.
+Preserve original precision; document rounding used for any tie statistic.
+
+REPORT METRIC PROPERTIES
+Boundedness: formulas and endpoints for p, Brier, AP and proportions.
+Distributions: means, medians, quartiles, variance, tails and floor effects.
+Convergent validity: compare with independent blind human labels where
+available; inter-judge score correlations are supplementary and may share bias.
+Report Kendall tau-b/Spearman with valid counts; constant vectors undefined.
+Discriminant validity: test invariance to harmless JSON whitespace/formatting
+on development trajectories. Keep semantic content and chronological order.
+Length correlation alone is not proof of invalidity because complexity varies.
+Discriminative power: fraction of prespecified system pairs with significant
+differences under the chosen metric after correction; not failure recall.
+Pareto comparison: inspect Brier/AP/cost tradeoffs, with directions explicit.
+Do not average unrelated metrics into a composite score.
+
+GROUPS / AGGREGATION
+Report airline/retail and source-agent groups with sample sizes and prevalence.
+Main mean Brier is trajectory weighted; four trials per task also give
+equal task weights. Report domain-specific results and equal-domain
+macro results, clearly labeled. AP and precision depend on prevalence.
+Within-domain fixed budget comparisons use that domain's N.
+Do not treat repeated trials as independent tasks.
+
+STATISTICAL ANALYSIS
+Primary family: all 10 pairwise Brier comparisons among the five LLM systems.
+Use task-cluster paired sign swaps/randomization and Bonferroni correction.
+Report mean paired differences, task-cluster bootstrap 95% confidence
+intervals, unadjusted and adjusted p-values.
+Important contrasts: S4-S1, S5-S3 (goal checklist), S3-S1, S5-S4 (diagnostics).
+AP and retained failure endpoints are secondary descriptive outcomes with
+cluster bootstrap intervals. If tested inferentially, predeclare their
+comparison family and correct it separately; no post-hoc significance selection.
+H2 pilot follow-up: failed-minus-success mean p, with task-cluster intervals.
+Avoid naive unrestricted label permutations across heterogeneous repeated tasks.
+For discriminative power comparisons across metrics, use the same system pairs,
+same resampling unit and correction rule; recompute nonlinear metrics after swaps.
+
+HUMAN / ROBUSTNESS SCOPE
+Prepared 40 audit IDs: one random trial from each of 20 randomly selected
+tasks per domain, selected before judge scores. Blind reviewers to judge version,
+scores, source model and benchmark outcome. First collect independent outcome
+assessment, then separately check anonymized judge evidence claims.
+Add targeted disagreement cases for qualitative diagnosis, reported separately.
+If two reviewers are available, report agreement and adjudicate disagreements.
+Small development-only formatting check: 20 original/perturbed pairs for
+selected methods. Record changes; use it for method development, not as an
+independent confirmatory result.
+
+EXECUTION ORDER
+1. Freeze schema, system definitions, and development prompts.
+2. Dry-run 10-20 development examples to validate extraction, context length,
+   evidence IDs, latency, cost and output completeness.
+3. Freeze confirmation IDs and run all five methods on the identical set.
+4. Compute all listed score-based metrics; no additional LLM calls needed.
+5. Perform blind audit and analyze errors and label mismatch.
+6. Integrate offline findings, proposed online measurement, and limitations.
+Actual cloud model, region, spending cap and compute deployment remain undecided.
+
+COMPARABLE PROJECT SCALES (descriptive, not a power justification)
+Classmate deck: main experiment 21 Kaggle tasks x 5 candidate orders.
+Those 105 presentations share 21 underlying tasks.
+Agent-as-a-Judge (arXiv:2410.10934): DevAI has 55 tasks and 365 requirements.
+Tau-bench (arXiv:2406.12045): original benchmark 115 retail + 50 airline tasks.
+Our 129 distinct tasks/516 trials give broader task coverage than our 36-task
+pilot. Adequate statistical power is unknown before effect/variance estimation.
+Report intervals and minimum detectable effects where useful; lack of
+significance is not proof of equivalence.
+
+STAGED EXECUTION / CALL BUDGET
+Development: 10 fixed examples x 5 systems = 50 calls to check runtime and
+output validity. Iterate only on development tasks and record revisions.
+Confirmation: 516 x 5 = 2,580 valid calls plus retries.
+Formatting robustness (optional): 20 development examples x 2 selected systems
+x 1 alternate serialization = 40 additional calls, with original outputs reused
+only when model/prompt/config match exactly.
+Total planned valid calls: 2,630 core, or 2,670 including formatting check.
+Human audit uses 40 reserved examples and is a separate human workload.
+A larger-model replication and S6 verifier remain optional future extensions.
+No model ranking is promised. Freeze the cloud model using development-only
+checks and resource constraints. User selected the 516-case run. Backend/model and budget are not yet configured.
+Do not resume local Ollama inference: the user previously stopped it due to lag.
+
+REPORT DELIVERABLES
+One main table: systems, Brier, AP, P/R at 10% review budget, low-risk failure
+rate at 50% coverage, token/cost.
+Additional threshold, confidence, latency and group metrics in appendix.
+Plots: score distributions, reliability diagram, PR curve, risk-coverage curve.
+Metric audit: boundedness, convergent/discriminant validity, ties and
+significant pair fraction under the prespecified testing plan.
+Discussion: benchmark/visible-evidence mismatch, error mechanisms, annotation
+uncertainty, generalization, and online review workflow.
+Online signals prioritized: independently audited missed failures, failures
+found per review hour, reviewer overrides, then evidence inspection/time.
+
+EXECUTION UPDATE 2026-12-02
+Candidate backbone in prepared requests: gpt-5.4-mini-2026-03-17, reasoning low,
+max_output_tokens 4096. No API calls have been made; model access is unverified.
+Prompts/configuration hashes are saved under project/runs/.
+50 development requests and 2,580 test requests serialized.
+S0/constant baseline metrics computed under project/results_failure_516/.
+Test labels have now been used for baseline analysis: do not tune prompts using
+these test outcomes. Any prompt iteration must remain development-only.
+Primary scripts: run_failure_judges.py and analyze_failure_judges.py.
+Human validity and optional format invariance remain pending, not completed.
+
+BACKEND UPDATE 2026-12-02
+User requested Qwen3.8-27B weights and deferred AWS execution until later.
+Official BF16 revision: 37561816e66b5b9153b1b64c10968c18c1e6f4a0.
+Prepared Qwen chat runner uses thinking enabled/low effort, seed 42, 8192
+output tokens and identical sampling across S1-S5. Development test required.
+Full weights are 55.6 GB; local free disk is only about 45 GiB, so download
+is deferred to an adequately sized AWS disk. FP8 is not silently substituted.
+The supplied third-party API returned HTTP 401; no inference calls succeeded.
+DeepSeek model selection and access remain pending; no DeepSeek run started.

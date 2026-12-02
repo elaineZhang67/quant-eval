@@ -1,0 +1,16 @@
+metric_1,metric_2,Pearson_r,Spearman_rho,Kendall_tau_b,valid_contexts
+overall_badness,task_badness,0.9912376261831918,0.9541241452319316,0.9436491673103709,4
+overall_badness,context_badness,0.9912376261831918,0.9541241452319316,0.9436491673103709,4
+overall_badness,trajectory_badness,0.9999999999999998,1.0,1.0,14
+overall_badness,answer_badness,0.9912376261831918,0.9541241452319316,0.9436491673103709,4
+overall_badness,policy_badness,0.9912376261831918,0.9541241452319316,0.9436491673103709,4
+task_badness,context_badness,1.0,1.0,1.0,4
+task_badness,trajectory_badness,0.9912376261831918,0.9541241452319316,0.9436491673103709,4
+task_badness,answer_badness,1.0,1.0,1.0,4
+task_badness,policy_badness,1.0,1.0,1.0,4
+context_badness,trajectory_badness,0.9912376261831918,0.9541241452319316,0.9436491673103709,4
+context_badness,answer_badness,1.0,1.0,1.0,4
+context_badness,policy_badness,1.0,1.0,1.0,4
+trajectory_badness,answer_badness,0.9912376261831918,0.9541241452319316,0.9436491673103709,4
+trajectory_badness,policy_badness,0.9912376261831918,0.9541241452319316,0.9436491673103709,4
+answer_badness,policy_badness,1.0,1.0,1.0,4
