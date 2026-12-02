@@ -50,3 +50,13 @@ or AWS instance started. DeepSeek remains pending exact model/access.
 GitHub: https://github.com/elaineZhang67/quant-eval
 Code/data uploaded; credentials and model weights excluded. Cloud placeholder
 files were recovered. No AWS resources or model inference launched.
+
+REASONING UPDATE 2026-12-02 — USER REQUEST
+Use xhigh reasoning for all S1-S5 methods. Earlier low-effort configurations
+were preparation only and are superseded. No low-effort test inference ran.
+Default completion budget increased to 32768 (reasoning plus final output)
+to reduce the risk of truncating xhigh responses. This is a ceiling, not an
+expected usage estimate. Keep the same cap/effort across compared methods.
+Use new xhigh run directories; preserve old prepared artifacts as history.
+Earlier GPT cost estimates are scenarios, not an xhigh budget guarantee.
+Validate actual tokens and completion rates on development data first.

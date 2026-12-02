@@ -133,8 +133,8 @@ def main():
     parser.add_argument('mode', choices=['baseline', 'prepare', 'run'])
     parser.add_argument('--split', choices=['development', 'test'], default='development')
     parser.add_argument('--model', default=DEFAULT_MODEL)
-    parser.add_argument('--effort', default='low')
-    parser.add_argument('--max-output-tokens', type=int, default=4096)
+    parser.add_argument('--effort', default='xhigh')
+    parser.add_argument('--max-output-tokens', type=int, default=32768)
     parser.add_argument('--examples', type=int, default=10, help='0 means all examples')
     parser.add_argument('--systems', nargs='+', choices=SYSTEMS, default=SYSTEMS)
     parser.add_argument('--run-dir', type=Path)
@@ -152,7 +152,7 @@ def main():
                     for _, v in sorted(groups.items()) if i < len(v)]
     if args.examples:
         examples = examples[:args.examples]
-    out = args.run_dir or ROOT / 'runs' / ('baselines' if args.mode == 'baseline' else args.split + '_gpt54mini')
+    out = args.run_dir or ROOT / 'runs' / ('baselines' if args.mode == 'baseline' else args.split + '_gpt54mini_xhigh')
     out.mkdir(parents=True, exist_ok=True)
     helpers = helper()
     prompts = {'common': COMMON, 'methods': METHODS, 'schema': OUTPUT_SCHEMA}

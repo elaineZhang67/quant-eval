@@ -231,3 +231,13 @@ Full weights are 55.6 GB; local free disk is only about 45 GiB, so download
 is deferred to an adequately sized AWS disk. FP8 is not silently substituted.
 The supplied third-party API returned HTTP 401; no inference calls succeeded.
 DeepSeek model selection and access remain pending; no DeepSeek run started.
+
+REASONING UPDATE 2026-12-02 — USER REQUEST
+Use xhigh reasoning for all S1-S5 methods. Earlier low-effort configurations
+were preparation only and are superseded. No low-effort test inference ran.
+Default completion budget increased to 32768 (reasoning plus final output)
+to reduce the risk of truncating xhigh responses. This is a ceiling, not an
+expected usage estimate. Keep the same cap/effort across compared methods.
+Use new xhigh run directories; preserve old prepared artifacts as history.
+Earlier GPT cost estimates are scenarios, not an xhigh budget guarantee.
+Validate actual tokens and completion rates on development data first.

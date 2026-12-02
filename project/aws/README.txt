@@ -20,15 +20,17 @@ before the experiment. Install command follows the official recipe; this exact
 hardware/environment combination has not yet been tested.
 
 In a second terminal, from repository root:
-  python project/run_chat_judges.py --split development --examples 10 --run-dir project/runs/qwen38_dev
+  python project/run_chat_judges.py --split development --examples 10 --run-dir project/runs/qwen38_xhigh_dev
 Inspect valid output rate, context limits, evidence and token/latency counts
 using development inputs only. Then freeze configuration and run:
-  python project/run_chat_judges.py --split test --examples 0 --run-dir project/runs/qwen38_test
-  python project/analyze_failure_judges.py --scores project/runs/baselines/scores.csv project/runs/qwen38_test/scores.csv --out project/results_qwen38
+  python project/run_chat_judges.py --split test --examples 0 --run-dir project/runs/qwen38_xhigh_test
+  python project/analyze_failure_judges.py --scores project/runs/baselines/scores.csv project/runs/qwen38_xhigh_test/scores.csv --out project/results_qwen38_xhigh
 
 The server binds to loopback. Use SSH forwarding rather than exposing it publicly.
 The runner performs 5 methods on each trajectory; all methods use identical
-sampling parameters. Thinking is enabled with low effort; output cap is 8192.
+sampling parameters. Thinking is enabled with xhigh effort; output cap is 32768.
+The cap includes reasoning and final output; it is not a target length.
+Measure actual reasoning tokens and truncation rate in the development pilot.
 Truncations are errors, not valid predictions. There is no implicit truncation
 or fallback to an alternative model. Pilot failures must be resolved before
 starting the full test run. Never tune from test-label outcomes.

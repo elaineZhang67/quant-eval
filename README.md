@@ -62,3 +62,8 @@ The synthetic task data and trajectories originate from
 [Yao et al. (2024)](https://arxiv.org/abs/2406.12045). Upstream code is not
 vendored here; clone it separately into `hw2/vendor/tau-bench` if rebuilding
 tool schemas. Preserve upstream attribution and applicable license terms.
+
+Current experiment setting: `xhigh` reasoning for every S1–S5 method, with
+a 32,768-token completion ceiling (including reasoning). Earlier low-effort
+prepared files are historical and superseded; use the `*_xhigh_*` run paths
+in `project/aws/README.txt`. No model inference has run under either setting.

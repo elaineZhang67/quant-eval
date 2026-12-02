@@ -55,7 +55,8 @@ def main():
     parser.add_argument('--api-key-env',default='QUANT_JUDGE_API_KEY')
     parser.add_argument('--run-dir',type=Path,required=True)
     parser.add_argument('--concurrency',type=int,default=4)
-    parser.add_argument('--max-output-tokens',type=int,default=8192)
+    parser.add_argument('--max-output-tokens',type=int,default=32768)
+    parser.add_argument('--effort',choices=['low','medium','xhigh'],default='xhigh')
     parser.add_argument('--prepare-only',action='store_true')
     parser.add_argument('--generic-provider',action='store_true',help='Omit Qwen-specific template/sampling fields')
     args=parser.parse_args()
@@ -80,20 +81,21 @@ def main():
             body={'model':args.model,'messages':[
                 {'role':'system','content':COMMON+'\nMETHOD:\n'+METHODS[system]},
                 {'role':'user','content':json.dumps(payload(ex,schemas[ex['domain']],system,helpers),ensure_ascii=False)}],
-                'max_tokens':args.max_output_tokens,
+                'max_tokens':args.max_output_tokens, 'reasoning_effort':args.effort,
                 'response_format':{'type':'json_schema','json_schema':{'name':'failure_judgment',
                                     'strict':True,'schema':OUTPUT_SCHEMA}}}
             if not args.generic_provider:
                 body.update(temperature=1.0,top_p=.95,top_k=20,min_p=0.0,
                             presence_penalty=0.0,repetition_penalty=1.0,seed=42,
-                            reasoning_effort='low',chat_template_kwargs={'enable_thinking':True})
+                            chat_template_kwargs={'enable_thinking':True})
             requests.append({'custom_id':ex['example_id']+'__'+system,'body':body})
     digest=hashlib.sha256(json.dumps(requests,sort_keys=True).encode()).hexdigest()
     config={'model':args.model,'base_url':args.base_url,'split':args.split,
             'examples':len(examples),'systems':SYSTEMS,'requests_sha256':digest,
             'schemas_sha256':hashlib.sha256(SCHEMAS.read_bytes()).hexdigest(),
             'checkpoint_manifest':json.loads((ROOT/'aws/qwen38_model.json').read_text()) if not args.generic_provider else None,
-            'sampling':'Qwen official thinking defaults, low effort, seed 42' if not args.generic_provider else 'provider defaults',
+            'reasoning_effort':args.effort,
+            'sampling':'Qwen official thinking defaults, '+args.effort+' effort, seed 42' if not args.generic_provider else 'provider defaults',
             'max_output_tokens':args.max_output_tokens,'concurrency':args.concurrency}
     out=args.run_dir;out.mkdir(parents=True,exist_ok=True)
     mf=out/'config.json'

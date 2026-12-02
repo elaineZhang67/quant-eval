@@ -1,0 +1,28 @@
+{
+  "model": "gpt-5.4-mini-2026-03-17",
+  "effort": "xhigh",
+  "max_output_tokens": 32768,
+  "split": "development",
+  "systems": [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5"
+  ],
+  "example_ids": [
+    "claude-3.5-sonnet-airline-task1-trial2",
+    "gpt-4o-airline-task16-trial0",
+    "claude-3.5-sonnet-retail-task10-trial0",
+    "gpt-4o-retail-task10-trial3",
+    "claude-3.5-sonnet-airline-task13-trial2",
+    "gpt-4o-airline-task18-trial0",
+    "claude-3.5-sonnet-retail-task112-trial1",
+    "gpt-4o-retail-task105-trial2",
+    "claude-3.5-sonnet-airline-task14-trial6",
+    "gpt-4o-airline-task22-trial0"
+  ],
+  "input_sha256": "e30ec3e32eece9f76e09472e77dcdcfd7a2640fa119b89fba7e9ae514ed1643e",
+  "schema_sha256": "da8f202c114aa4c81a43d7ca225484d9e1e810219aeb2877f19d6a1c53c35c10",
+  "prompt_sha256": "943757b10604132a7e6f957803c03ff968676c119caa269da36410504b86fad0"
+}

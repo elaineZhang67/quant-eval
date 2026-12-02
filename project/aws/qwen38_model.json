@@ -6,8 +6,8 @@
   "minimum_free_disk_gib": 70,
   "served_model_name": "qwen38-27b",
   "context_length": 65536,
-  "max_output_tokens": 8192,
+  "max_output_tokens": 32768,
   "thinking": true,
-  "reasoning_effort": "low",
+  "reasoning_effort": "xhigh",
   "status": "official metadata verified; weights not downloaded; AWS not launched"
 }
