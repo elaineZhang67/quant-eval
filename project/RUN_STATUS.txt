@@ -46,3 +46,7 @@ and run_chat_judges.py. These are prepared, not GPU-tested.
 The supplied API channel returned HTTP 401 during model discovery.
 Original BF16 weights cannot fit on the current local disk; no model download
 or AWS instance started. DeepSeek remains pending exact model/access.
+
+GitHub: https://github.com/elaineZhang67/quant-eval
+Code/data uploaded; credentials and model weights excluded. Cloud placeholder
+files were recovered. No AWS resources or model inference launched.

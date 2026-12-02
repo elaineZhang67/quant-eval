@@ -1,6 +1,5 @@
 {
-  "reason": "macOS cloud-only files; content not locally available; git read stalled",
-  "paths": [
-    "hw3/results/scores.csv"
-  ]
+  "status": "all selected code/data available and staged for upload",
+  "paths": [],
+  "excluded": "credentials, private keys, environments, model weights, vendor checkout, local course PDFs and build/cache files"
 }
